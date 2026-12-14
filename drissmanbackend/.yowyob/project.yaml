@@ -1,0 +1,66 @@
+project:
+  name: drissmanbackend
+  type: kernel-consumer
+  architecture: hexagonal
+  standardVersion: 0.1.0
+  blueprint: backend-spring-hexagonal
+  blueprintVersion: 0.1.0
+  repository:
+    organization: yowyob
+    branch: main
+
+runtime:
+  language: java
+  java: 21
+  springBoot: 4.0.6
+  buildTool: maven
+
+stack:
+  web: webflux
+  persistence: r2dbc
+  database: postgresql
+  migration: liquibase
+  cache: redis
+  messaging: kafka
+  search: elasticsearch
+
+infrastructure:
+  network: yowyob
+  capabilities:
+    postgresql: shared
+    redis: shared
+    kafka: shared
+    elasticsearch: shared
+    minio: disabled
+deployment:
+  mode: docker-compose
+  domain: DrissmanBackend.yowyob.com
+  pathPrefix: /DrissmanBackend-api
+
+kernel:
+  enabled: true
+  baseUrl: https://kernel-core.yowyob.com
+  tenantId: 11111111-1111-1111-1111-111111111111
+  clientId: drissmanbackend
+  consumedServices:
+    - PLATFORM
+    - PAYMENT
+    - PLAN
+    - RATINGS
+    - DISPUTE
+    - ADDRESSES
+    - FILE
+    - ACTOR
+    - ADMINISTRATION
+    - ROLES
+    - AUTH
+    - CASHIER
+    - ACCOUNTING
+    - MANUFACTURING
+    - PRODUCT
+    - HRM
+    - NOTIFICATION
+    - RESOURCE
+    - SETTINGS
+    - ORGANIZATION
+    - KYC

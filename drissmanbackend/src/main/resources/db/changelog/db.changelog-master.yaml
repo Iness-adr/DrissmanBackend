@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-initial-schema
+      author: yowyob-initializr
+      changes:
+        - createTable:
+            tableName: sample_items
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: tenant_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(255)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: created_at
+                  type: timestamp with time zone
+                  constraints:
+                    nullable: false
+

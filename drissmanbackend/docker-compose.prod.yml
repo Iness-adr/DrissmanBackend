@@ -1,0 +1,31 @@
+services:
+  app:
+    image: "${APP_IMAGE:-drissmanbackend:local}"
+    container_name: "${CONTAINER_NAME:-drissmanbackend}"
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8080/actuator/health/readiness >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+      start_period: 45s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.drissmanbackend-api.rule=Host(`${APP_HOST:-DrissmanBackend.yowyob.com}`) && PathPrefix(`${APP_PATH_PREFIX:-/DrissmanBackend-api}`)"
+      - "traefik.http.routers.drissmanbackend-api.entrypoints=websecure"
+      - "traefik.http.routers.drissmanbackend-api.tls=true"
+      - "traefik.http.routers.drissmanbackend-api.tls.certresolver=letsencrypt"
+      - "traefik.http.middlewares.drissmanbackend-strip.stripprefix.prefixes=${APP_PATH_PREFIX:-/DrissmanBackend-api}"
+      - "traefik.http.routers.drissmanbackend-api.middlewares=drissmanbackend-strip"
+      - "traefik.http.services.drissmanbackend-api.loadbalancer.server.port=8080"
+      - "traefik.docker.network=yowyob"
+    networks:
+      - yowyob
+
+networks:
+  yowyob:
+    external: true
+    name: yowyob

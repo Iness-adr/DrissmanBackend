@@ -1,0 +1,114 @@
+{
+  "engineVersion": "0.1.0",
+  "generatedAt": "2026-12-14T19:44:11.112Z",
+  "selected": [
+    {
+      "name": "postgresql",
+      "category": "database",
+      "env": [
+        "DB_HOST",
+        "DB_PORT",
+        "DB_NAME",
+        "DB_USERNAME",
+        "DB_PASSWORD"
+      ],
+      "files": [
+        "docker-compose.yml",
+        "docker-compose.prod.yml",
+        "src/main/resources/application.yml"
+      ]
+    },
+    {
+      "name": "liquibase",
+      "category": "migration",
+      "env": [
+        "LIQUIBASE_ENABLED"
+      ],
+      "files": [
+        "src/main/resources/db/changelog/db.changelog-master.yaml"
+      ]
+    },
+    {
+      "name": "openapi",
+      "category": "api-docs",
+      "env": [
+        "SWAGGER_SERVER_URL"
+      ],
+      "files": [
+        "src/main/resources/application.yml"
+      ]
+    },
+    {
+      "name": "actuator",
+      "category": "observability",
+      "env": [],
+      "files": [
+        "src/main/resources/application.yml"
+      ]
+    },
+    {
+      "name": "kafka",
+      "category": "messaging",
+      "env": [
+        "KAFKA_BOOTSTRAP_SERVERS",
+        "KAFKA_GROUP_ID"
+      ],
+      "files": [
+        "src/main/java/**/config/KafkaConfiguration.java"
+      ]
+    },
+    {
+      "name": "elasticsearch",
+      "category": "search",
+      "env": [
+        "ELASTICSEARCH_URI"
+      ],
+      "files": [
+        "src/main/java/**/config/ElasticsearchConfiguration.java"
+      ]
+    },
+    {
+      "name": "kernel-client",
+      "category": "kernel",
+      "env": [
+        "KERNEL_BASE_URL",
+        "KERNEL_CLIENT_ID",
+        "KERNEL_API_KEY",
+        "KERNEL_TENANT_ID"
+      ],
+      "files": [
+        "API_USAGE.md"
+      ]
+    },
+    {
+      "name": "kernel-module",
+      "category": "kernel",
+      "env": [],
+      "files": [
+        "src/main/java/**/kernel"
+      ]
+    },
+    {
+      "name": "docker",
+      "category": "delivery",
+      "env": [],
+      "files": [
+        "Dockerfile",
+        "docker-compose.yml",
+        "docker-compose.prod.yml"
+      ]
+    },
+    {
+      "name": "redis",
+      "category": "cache",
+      "env": [
+        "REDIS_HOST",
+        "REDIS_PORT"
+      ],
+      "files": [
+        "src/main/java/**/config/RedisConfiguration.java"
+      ]
+    }
+  ],
+  "unsupported": []
+}
