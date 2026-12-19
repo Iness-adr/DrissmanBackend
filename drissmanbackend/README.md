@@ -15,9 +15,50 @@ Projet généré par Yowyob Initializr.
 
 ```bash
 cp .env.example .env
-mvn test
-mvn spring-boot:run
+docker compose up --build        # application et PostgreSQL
 ```
+
+Ou, pour lancer l'application hors conteneur :
+
+```bash
+docker compose up -d postgres
+mvn spring-boot:run              # lit .env
+```
+
+- Santé : `http://localhost:8080/actuator/health` ; Swagger : `http://localhost:8080/swagger-ui.html`
+- Tests : `mvn verify`. Docker doit être démarré : les tests d'intégration lancent un vrai PostgreSQL.
+- Le rôle PostgreSQL de l'application doit rester **ordinaire** : un superutilisateur contourne l'isolation
+  entre auto-écoles. L'application l'écrit en erreur dans son journal au démarrage.
+
+## Contrat d'API
+
+La référence est [`docs/api/drissman-openapi.yaml`](docs/api/drissman-openapi.yaml), résumée dans
+[`docs/api/drissman-endpoints.md`](docs/api/drissman-endpoints.md). Les opérations déjà servies portent
+`x-implemented: true`. Les tests échouent si le code et le contrat divergent.
+
+## Sécurité et permissions
+
+Le Kernel authentifie ; DRISSMAN vérifie la signature, l'émetteur et l'expiration du jeton, puis applique
+`permission × organisation × site`. L'organisation et le site viennent du jeton, jamais d'un en-tête du client.
+
+Ces permissions doivent être déclarées dans le Kernel et attribuées aux rôles, sinon l'API répond 403
+(ou 404 pour l'exécution d'une séance) :
+
+| Permission | Rôle prévu | Donne accès à |
+| --- | --- | --- |
+| `drissman:lesson:read` | Gérant | planning et quotas du site |
+| `drissman:lesson:plan` | Gérant | planifier, déplacer, annuler, chercher un créneau, lire les absences |
+| `drissman:fleet:manage` | Gérant | véhicules et maintenances |
+| `drissman:staff:manage` | Gérant | personnel, permis enseignés, plages, congés |
+| `drissman:lesson:execute` | Moniteur | démarrer, clôturer, constater une absence (ses séances seulement) |
+
+L'élève n'a besoin d'aucune permission : il accède à ses propres données.
+
+## État actuel
+
+- La table `enrollments` et les crédits de `quota_movements` sont lus par le planning mais doivent être remplis
+  par le module Inscription, qui n'existe pas encore : sans lui, aucune séance ne peut être planifiée.
+- Redis, Kafka et Elasticsearch ont leurs propriétés, mais aucun code ne les utilise.
 
 ## Kernel
 
