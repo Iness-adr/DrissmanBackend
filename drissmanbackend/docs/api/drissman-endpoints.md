@@ -27,12 +27,12 @@ Recherche publique. Seuls les sites actifs et les offres publiées sont visibles
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
 | `GET /public/licence-categories` | Lister les catégories de permis et l’âge minimum | VISITEUR | VIS-004 | MVP |
-| `GET /public/sites` | Rechercher des sites par position ou par ville | VISITEUR | VIS-001 VIS-004 EXT-004 | MVP |
-| `GET /public/organizations/{organizationId}/sites` | Lister les sites actifs d’une auto-école | VISITEUR | VIS-002 | MVP |
-| `GET /public/sites/{siteId}` | Consulter la fiche d’un site | VISITEUR | VIS-003 | MVP |
-| `GET /public/sites/{siteId}/offers` | Lister les offres publiées d’un site | VISITEUR | VIS-004 VIS-005 | MVP |
-| `GET /public/offers/{offerId}` | Consulter une offre publiée | VISITEUR | VIS-005 | MVP |
-| `GET /public/offer-comparisons` | Comparer des offres | VISITEUR | VIS-006 | MVP |
+| `GET /public/sites` | Rechercher des sites par position ou par ville ✅ | VISITEUR | VIS-001 VIS-004 EXT-004 | MVP |
+| `GET /public/organizations/{organizationId}/sites` | Lister les sites actifs d’une auto-école ✅ | VISITEUR | VIS-002 | MVP |
+| `GET /public/sites/{siteId}` | Consulter la fiche d’un site ✅ | VISITEUR | VIS-003 | MVP |
+| `GET /public/sites/{siteId}/offers` | Lister les offres publiées d’un site ✅ | VISITEUR | VIS-004 VIS-005 | MVP |
+| `GET /public/offers/{offerId}` | Consulter une offre publiée ✅ | VISITEUR | VIS-005 | MVP |
+| `GET /public/offer-comparisons` | Comparer des offres ✅ | VISITEUR | VIS-006 | MVP |
 | `GET /public/sites/{siteId}/reviews` | Lire les avis d’un site | VISITEUR | VIS-007 | SEMESTRE_2 |
 
 ## Organisation et accès
@@ -41,24 +41,24 @@ Auto-écoles, sites, affectations et délégations.
 
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
-| `POST /organizations` | Enregistrer une auto-école | TOUT_UTILISATEUR_CONNECTE | SG-001 | MVP |
-| `GET /organizations/{organizationId}` | Consulter une auto-école | SUPER_GERANT, SUPER_ADMIN | SG-001 SADM-002 | MVP |
+| `POST /organizations` | Enregistrer une auto-école ✅ | TOUT_UTILISATEUR_CONNECTE | SG-001 | MVP |
+| `GET /organizations/{organizationId}` | Consulter une auto-école ✅ | SUPER_GERANT, SUPER_ADMIN | SG-001 SADM-002 | MVP |
 | `POST /organizations/{organizationId}/documents` | Déposer un justificatif d’agrément | SUPER_GERANT | SG-001 | MVP |
 | `GET /organizations/{organizationId}/documents` | Lister les justificatifs d’agrément | SUPER_GERANT, SUPER_ADMIN | SG-001 SADM-002 | MVP |
 | `GET /organization-documents/{documentId}/content` | Ouvrir un justificatif d’agrément | SUPER_GERANT, SUPER_ADMIN | SADM-002 | MVP |
-| `GET /organizations/{organizationId}/sites` | Lister les sites de mon organisation | SUPER_GERANT | SG-002 | MVP |
-| `POST /organizations/{organizationId}/sites` | Créer un site | SUPER_GERANT | SG-002 | MVP |
-| `GET /sites/{siteId}` | Consulter un site | SECRETAIRE, GERANT, SUPER_GERANT | GER-001 SG-002 | MVP |
-| `PATCH /sites/{siteId}` | Modifier les informations d’un site | GERANT, SUPER_GERANT | GER-001 SG-002 | MVP |
+| `GET /organizations/{organizationId}/sites` | Lister les sites de mon organisation ✅ | SUPER_GERANT | SG-002 | MVP |
+| `POST /organizations/{organizationId}/sites` | Créer un site ✅ | SUPER_GERANT | SG-002 | MVP |
+| `GET /sites/{siteId}` | Consulter un site ✅ | SECRETAIRE, GERANT, SUPER_GERANT | GER-001 SG-002 | MVP |
+| `PATCH /sites/{siteId}` | Modifier les informations d’un site ✅ | GERANT, SUPER_GERANT | GER-001 SG-002 | MVP |
 | `GET /sites/{siteId}/assignments` | Lister le personnel d’un site ✅ | GERANT, SUPER_GERANT | GER-002 SG-003 | MVP |
 | `PUT /sites/{siteId}/instructors/{instructorId}/licence-categories` | Définir les permis qu’un moniteur peut enseigner ✅ | GERANT | GER-002 | MVP |
-| `POST /sites/{siteId}/assignments` | Inviter un membre du personnel | GERANT, SUPER_GERANT | SG-003 GER-002 | MVP |
-| `POST /assignments/{assignmentId}/revocation` | Révoquer une affectation | SUPER_GERANT | SG-003 | MVP |
+| `POST /sites/{siteId}/assignments` | Inviter un membre du personnel ✅ | GERANT, SUPER_GERANT | SG-003 GER-002 | MVP |
+| `POST /assignments/{assignmentId}/revocation` | Révoquer une affectation ✅ | SUPER_GERANT | SG-003 | MVP |
 | `POST /organizations/{organizationId}/delegations` | Accorder une délégation temporaire | SUPER_GERANT | SG-003 | SEMESTRE_2 |
 | `GET /organizations/{organizationId}/delegations` | Lister les délégations | SUPER_GERANT | SG-003 | SEMESTRE_2 |
 | `POST /delegations/{delegationId}/revocation` | Révoquer une délégation | SUPER_GERANT | SG-003 | SEMESTRE_2 |
-| `GET /admin/organizations` | Lister les auto-écoles à instruire | SUPER_ADMIN | SADM-002 SADM-003 | MVP |
-| `POST /admin/organizations/{organizationId}/decisions` | Approuver, rejeter, suspendre ou réactiver | SUPER_ADMIN | SADM-002 SADM-003 | MVP |
+| `GET /admin/organizations` | Lister les auto-écoles à instruire ✅ | SUPER_ADMIN | SADM-002 SADM-003 | MVP |
+| `POST /admin/organizations/{organizationId}/decisions` | Approuver, rejeter, suspendre ou réactiver ✅ | SUPER_ADMIN | SADM-002 SADM-003 | MVP |
 | `GET /admin/role-assignments` | Lister les rôles de haut niveau | SUPER_ADMIN | SADM-004 | MVP |
 | `POST /admin/role-assignments` | Attribuer un rôle de haut niveau | SUPER_ADMIN | SADM-004 | MVP |
 | `POST /admin/role-assignments/{roleAssignmentId}/revocation` | Révoquer un rôle de haut niveau | SUPER_ADMIN | SADM-004 | MVP |
@@ -70,15 +70,15 @@ Offres de formation et pièces exigées. Une offre publiée est figée jusqu’�
 
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
-| `GET /sites/{siteId}/offers` | Lister les offres du site | SECRETAIRE, GERANT, SUPER_GERANT | GER-003 | MVP |
-| `POST /sites/{siteId}/offers` | Créer une offre en brouillon | GERANT, SUPER_GERANT | GER-003 GER-004 | MVP |
-| `GET /offers/{offerId}` | Consulter une offre | SECRETAIRE, GERANT, SUPER_GERANT | GER-003 | MVP |
-| `PUT /offers/{offerId}` | Modifier une offre en brouillon | GERANT, SUPER_GERANT | GER-003 GER-004 | MVP |
-| `POST /offers/{offerId}/publication` | Publier une offre | GERANT, SUPER_GERANT | GER-003 | MVP |
-| `POST /offers/{offerId}/withdrawal` | Retirer une offre de la vente | GERANT, SUPER_GERANT | GER-003 | MVP |
-| `GET /offers/{offerId}/versions` | Lire l’historique des versions | GERANT, SUPER_GERANT | GER-003 | MVP |
-| `POST /offers/{offerId}/versions` | Créer une nouvelle version | GERANT, SUPER_GERANT | GER-003 | MVP |
-| `GET /document-requirements` | Lister les pièces exigées par permis | TOUT_UTILISATEUR_CONNECTE | SEC-002 ELV-003 | MVP |
+| `GET /sites/{siteId}/offers` | Lister les offres du site ✅ | SECRETAIRE, GERANT, SUPER_GERANT | GER-003 | MVP |
+| `POST /sites/{siteId}/offers` | Créer une offre en brouillon ✅ | GERANT, SUPER_GERANT | GER-003 GER-004 | MVP |
+| `GET /offers/{offerId}` | Consulter une offre ✅ | SECRETAIRE, GERANT, SUPER_GERANT | GER-003 | MVP |
+| `PUT /offers/{offerId}` | Modifier une offre en brouillon ✅ | GERANT, SUPER_GERANT | GER-003 GER-004 | MVP |
+| `POST /offers/{offerId}/publication` | Publier une offre ✅ | GERANT, SUPER_GERANT | GER-003 | MVP |
+| `POST /offers/{offerId}/withdrawal` | Retirer une offre de la vente ✅ | GERANT, SUPER_GERANT | GER-003 | MVP |
+| `GET /offers/{offerId}/versions` | Lire l’historique des versions ✅ | GERANT, SUPER_GERANT | GER-003 | MVP |
+| `POST /offers/{offerId}/versions` | Créer une nouvelle version ✅ | GERANT, SUPER_GERANT | GER-003 | MVP |
+| `GET /document-requirements` | Lister les pièces exigées par permis ✅ | TOUT_UTILISATEUR_CONNECTE | SEC-002 ELV-003 | MVP |
 | `POST /admin/licence-categories/{licenceCode}/document-requirements` | Publier une nouvelle liste de pièces ⚠️ | SUPER_ADMIN | SEC-002 SADM-006 | MVP |
 
 ## Inscription
@@ -87,20 +87,20 @@ Devis, dossier, pièces, contrat, quotas et avenants. Une inscription ne crée a
 
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
-| `POST /quotes` | Obtenir un devis | TOUT_UTILISATEUR_CONNECTE | L1.3 | MVP |
-| `GET /quotes/{quoteId}` | Relire mon devis | ELEVE | L1.3 | MVP |
-| `POST /enrollments` | Ouvrir un dossier d’inscription | TOUT_UTILISATEUR_CONNECTE | VIS-008 | MVP |
-| `GET /me/enrollments` | Lister mes inscriptions | ELEVE | ELV-004 | MVP |
-| `GET /enrollments/{enrollmentId}` | Suivre une inscription | ELEVE, SECRETAIRE, GERANT, SUPER_GERANT | ELV-004 SEC-001 | MVP |
-| `GET /enrollments/{enrollmentId}/documents` | Voir les pièces déposées et manquantes | ELEVE, SECRETAIRE, GERANT | ELV-004 SEC-002 | MVP |
-| `POST /enrollments/{enrollmentId}/documents` | Déposer ou remplacer une pièce | ELEVE | ELV-003 | MVP |
-| `GET /enrollment-documents/{documentId}/content` | Ouvrir une pièce | ELEVE, SECRETAIRE, GERANT, SUPER_GERANT | SEC-002 | MVP |
-| `POST /enrollments/{enrollmentId}/submission` | Accepter les conditions et soumettre | ELEVE | ELV-002 | MVP |
-| `GET /sites/{siteId}/enrollments` | Lister les dossiers du site | SECRETAIRE, GERANT, SUPER_GERANT | SEC-001 GER-005 GER-014 | MVP |
-| `POST /enrollment-documents/{documentId}/decisions` | Valider ou rejeter une pièce | SECRETAIRE | SEC-003 | MVP |
-| `POST /enrollments/{enrollmentId}/file-decisions` | Déclarer le dossier complet ou incomplet | SECRETAIRE | SEC-004 | MVP |
-| `PUT /enrollments/{enrollmentId}/instructor` | Affecter un moniteur à l’élève | GERANT | GER-002 | MVP |
-| `GET /enrollments/{enrollmentId}/contract` | Consulter le contrat et ses avenants | ELEVE, GERANT, SUPER_GERANT | ELV-005 | MVP |
+| `POST /quotes` | Obtenir un devis ✅ | TOUT_UTILISATEUR_CONNECTE | L1.3 | MVP |
+| `GET /quotes/{quoteId}` | Relire mon devis ✅ | ELEVE | L1.3 | MVP |
+| `POST /enrollments` | Ouvrir un dossier d’inscription ✅ | TOUT_UTILISATEUR_CONNECTE | VIS-008 | MVP |
+| `GET /me/enrollments` | Lister mes inscriptions ✅ | ELEVE | ELV-004 | MVP |
+| `GET /enrollments/{enrollmentId}` | Suivre une inscription ✅ | ELEVE, SECRETAIRE, GERANT, SUPER_GERANT | ELV-004 SEC-001 | MVP |
+| `GET /enrollments/{enrollmentId}/documents` | Voir les pièces déposées et manquantes ✅ | ELEVE, SECRETAIRE, GERANT | ELV-004 SEC-002 | MVP |
+| `POST /enrollments/{enrollmentId}/documents` | Déposer ou remplacer une pièce ✅ | ELEVE | ELV-003 | MVP |
+| `GET /enrollment-documents/{documentId}/content` | Ouvrir une pièce ✅ | ELEVE, SECRETAIRE, GERANT, SUPER_GERANT | SEC-002 | MVP |
+| `POST /enrollments/{enrollmentId}/submission` | Accepter les conditions et soumettre ✅ | ELEVE | ELV-002 | MVP |
+| `GET /sites/{siteId}/enrollments` | Lister les dossiers du site ✅ | SECRETAIRE, GERANT, SUPER_GERANT | SEC-001 GER-005 GER-014 | MVP |
+| `POST /enrollment-documents/{documentId}/decisions` | Valider ou rejeter une pièce ✅ | SECRETAIRE | SEC-003 | MVP |
+| `POST /enrollments/{enrollmentId}/file-decisions` | Déclarer le dossier complet ou incomplet ✅ | SECRETAIRE | SEC-004 | MVP |
+| `PUT /enrollments/{enrollmentId}/instructor` | Affecter un moniteur à l’élève ✅ | GERANT | GER-002 | MVP |
+| `GET /enrollments/{enrollmentId}/contract` | Consulter le contrat et ses avenants ✅ | ELEVE, GERANT, SUPER_GERANT | ELV-005 | MVP |
 | `GET /enrollments/{enrollmentId}/quotas` | Consulter les minutes, les séances faites et les absences ✅ | ELEVE, MONITEUR, GERANT, SUPER_GERANT | ELV-005 | MVP |
 | `POST /enrollments/{enrollmentId}/change-requests` | Demander un changement d’offre ou de site ⚠️ | ELEVE | ELV-006 | SEMESTRE_2 |
 | `GET /sites/{siteId}/change-requests` | Lister les demandes de changement | GERANT | GER-006 | SEMESTRE_2 |
@@ -108,7 +108,7 @@ Devis, dossier, pièces, contrat, quotas et avenants. Une inscription ne crée a
 | `POST /enrollments/{enrollmentId}/amendments` | Établir un avenant | GERANT | GER-006 | SEMESTRE_2 |
 | `POST /amendments/{amendmentId}/approval` | Approuver un avenant | GERANT | GER-006 | SEMESTRE_2 |
 | `POST /amendments/{amendmentId}/answer` | Accepter ou refuser un avenant ⚠️ | ELEVE | ELV-006 | SEMESTRE_2 |
-| `POST /enrollments/{enrollmentId}/termination` | Annuler une inscription | GERANT, SUPER_GERANT | GER-006 | MVP |
+| `POST /enrollments/{enrollmentId}/termination` | Annuler une inscription ✅ | GERANT, SUPER_GERANT | GER-006 | MVP |
 
 ## Finance
 
@@ -116,12 +116,12 @@ Devis, dossier, pièces, contrat, quotas et avenants. Une inscription ne crée a
 
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
-| `GET /enrollments/{enrollmentId}/account` | Consulter l’échéancier et le solde | ELEVE, GERANT, SUPER_GERANT | ELV-007 | MVP |
-| `GET /enrollments/{enrollmentId}/payments` | Lister les paiements d’une inscription | ELEVE, GERANT, SUPER_GERANT | ELV-009 | MVP |
-| `POST /enrollments/{enrollmentId}/payments` | Payer une échéance | ELEVE | ELV-008 | MVP |
-| `GET /payments/{paymentId}` | Consulter le statut vérifié d’un paiement | ELEVE, GERANT, SUPER_GERANT | ELV-008 | MVP |
+| `GET /enrollments/{enrollmentId}/account` | Consulter l’échéancier et le solde ✅ | ELEVE, GERANT, SUPER_GERANT | ELV-007 | MVP |
+| `GET /enrollments/{enrollmentId}/payments` | Lister les paiements d’une inscription ✅ | ELEVE, GERANT, SUPER_GERANT | ELV-009 | MVP |
+| `POST /enrollments/{enrollmentId}/payments` | Payer une échéance ✅ | ELEVE | ELV-008 | MVP |
+| `GET /payments/{paymentId}` | Consulter le statut vérifié d’un paiement ✅ | ELEVE, GERANT, SUPER_GERANT | ELV-008 | MVP |
 | `GET /payments/{paymentId}/receipt` | Télécharger un reçu | ELEVE, GERANT | ELV-009 | MVP |
-| `GET /sites/{siteId}/payments` | Suivre les encaissements du site | GERANT, SUPER_GERANT | GER-007 | APRES_MVP |
+| `GET /sites/{siteId}/payments` | Suivre les encaissements du site ✅ | GERANT, SUPER_GERANT | GER-007 | APRES_MVP |
 | `GET /sites/{siteId}/receivables` | Suivre les échéances à venir et les retards | GERANT, SUPER_GERANT | GER-007 | APRES_MVP |
 | `GET /enrollments/{enrollmentId}/invoices` | Lister les factures | ELEVE, GERANT, SUPER_GERANT | ELV-009 | APRES_MVP |
 | `POST /enrollments/{enrollmentId}/charges` | Ajouter des frais justifiés | GERANT | GER-007 | SEMESTRE_2 |
@@ -198,9 +198,9 @@ Modules, supports, questions et quiz. Théorie et pratique placées juste après
 
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
-| `POST /lessons/{lessonId}/evaluation` | Évaluer une séance réalisée | MONITEUR | MON-007 | APRES_MVP |
-| `POST /evaluations/{evaluationId}/corrections` | Rectifier une évaluation avec motif | MONITEUR | MON-007 | APRES_MVP |
-| `GET /enrollments/{enrollmentId}/evaluations` | Suivre la progression pratique | ELEVE, MONITEUR, GERANT | ELV-016 MON-008 GER-014 | APRES_MVP |
+| `POST /lessons/{lessonId}/evaluation` | Évaluer une séance réalisée ✅ | MONITEUR | MON-007 | APRES_MVP |
+| `POST /evaluations/{evaluationId}/corrections` | Rectifier une évaluation avec motif ✅ | MONITEUR | MON-007 | APRES_MVP |
+| `GET /enrollments/{enrollmentId}/evaluations` | Suivre la progression pratique ✅ | ELEVE, MONITEUR, GERANT | ELV-016 MON-008 GER-014 | APRES_MVP |
 | `POST /enrollments/{enrollmentId}/instructor-opinions` | Donner l’avis d’aptitude à l’examen | MONITEUR | MON-009 | APRES_MVP |
 | `GET /enrollments/{enrollmentId}/instructor-opinions` | Lire les avis d’aptitude | ELEVE, MONITEUR, GERANT | ELV-017 GER-014 | APRES_MVP |
 
@@ -245,7 +245,7 @@ Appels reçus des systèmes externes. Jamais appelés par Next.js.
 
 | Endpoint | Rôle | Acteurs | Exigences | Phase |
 |---|---|---|---|---|
-| `POST /integrations/payment-notifications` | Recevoir une notification de paiement ⚠️ | SYSTEME_EXTERNE | EXT-002 RM-009 | MVP |
+| `POST /integrations/payment-notifications` | Recevoir une notification de paiement ✅ ⚠️ | SYSTEME_EXTERNE | EXT-002 RM-009 | MVP |
 | `POST /integrations/vehicle-positions` | Recevoir des positions GPS ⚠️ | SYSTEME_EXTERNE | EXT-005 RM-013 | SEMESTRE_2 |
 
 ## Décisions à confirmer

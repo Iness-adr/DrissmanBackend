@@ -326,6 +326,7 @@ paths:
       - VIS-001
       - VIS-004
       - EXT-004
+      x-implemented: true
       security: []
       parameters:
       - name: latitude
@@ -387,6 +388,7 @@ paths:
       - VISITEUR
       x-requirements:
       - VIS-002
+      x-implemented: true
       security: []
       parameters:
       - name: organizationId
@@ -419,6 +421,7 @@ paths:
       - VISITEUR
       x-requirements:
       - VIS-003
+      x-implemented: true
       security: []
       parameters:
       - name: siteId
@@ -452,6 +455,7 @@ paths:
       x-requirements:
       - VIS-004
       - VIS-005
+      x-implemented: true
       security: []
       parameters:
       - name: siteId
@@ -489,6 +493,7 @@ paths:
       - VISITEUR
       x-requirements:
       - VIS-005
+      x-implemented: true
       security: []
       parameters:
       - name: offerId
@@ -520,6 +525,7 @@ paths:
       - VISITEUR
       x-requirements:
       - VIS-006
+      x-implemented: true
       security: []
       parameters:
       - name: offerIds
@@ -594,6 +600,7 @@ paths:
       - TOUT_UTILISATEUR_CONNECTE
       x-requirements:
       - SG-001
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -639,6 +646,7 @@ paths:
       x-requirements:
       - SG-001
       - SADM-002
+      x-implemented: true
       parameters:
       - name: organizationId
         in: path
@@ -792,6 +800,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - SG-002
+      x-implemented: true
       parameters:
       - name: organizationId
         in: path
@@ -826,6 +835,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - SG-002
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: organizationId
@@ -880,6 +890,7 @@ paths:
       x-requirements:
       - GER-001
       - SG-002
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: siteId
@@ -924,6 +935,7 @@ paths:
       x-requirements:
       - GER-001
       - SG-002
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: siteId
@@ -1017,6 +1029,7 @@ paths:
       x-requirements:
       - SG-003
       - GER-002
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: siteId
@@ -1118,6 +1131,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - SG-003
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: assignmentId
@@ -1274,6 +1288,7 @@ paths:
       x-requirements:
       - SADM-002
       - SADM-003
+      x-implemented: true
       parameters:
       - name: status
         in: query
@@ -1307,6 +1322,7 @@ paths:
       x-requirements:
       - SADM-002
       - SADM-003
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: organizationId
@@ -1508,6 +1524,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-003
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: siteId
@@ -1560,6 +1577,7 @@ paths:
       x-requirements:
       - GER-003
       - GER-004
+      x-implemented: true
       parameters:
       - name: siteId
         in: path
@@ -1608,6 +1626,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-003
+      x-implemented: true
       parameters:
       - name: offerId
         in: path
@@ -1648,6 +1667,7 @@ paths:
       x-requirements:
       - GER-003
       - GER-004
+      x-implemented: true
       parameters:
       - name: offerId
         in: path
@@ -1704,6 +1724,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-003
+      x-implemented: true
       parameters:
       - name: offerId
         in: path
@@ -1752,6 +1773,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-003
+      x-implemented: true
       parameters:
       - name: offerId
         in: path
@@ -1798,6 +1820,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-003
+      x-implemented: true
       parameters:
       - name: offerId
         in: path
@@ -1834,6 +1857,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-003
+      x-implemented: true
       parameters:
       - name: offerId
         in: path
@@ -1887,6 +1911,7 @@ paths:
       x-requirements:
       - SEC-002
       - ELV-003
+      x-implemented: true
       parameters:
       - name: licenceCategory
         in: query
@@ -1959,6 +1984,7 @@ paths:
       - TOUT_UTILISATEUR_CONNECTE
       x-requirements:
       - L1.3
+      x-implemented: true
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -1997,6 +2023,7 @@ paths:
       - ELEVE
       x-requirements:
       - L1.3
+      x-implemented: true
       parameters:
       - name: quoteId
         in: path
@@ -2037,6 +2064,7 @@ paths:
       - TOUT_UTILISATEUR_CONNECTE
       x-requirements:
       - VIS-008
+      x-implemented: true
       x-kernel-dependency: Service d’identité
       parameters:
       - $ref: '#/components/parameters/IdempotencyKey'
@@ -2087,6 +2115,7 @@ paths:
       - ELEVE
       x-requirements:
       - ELV-004
+      x-implemented: true
       parameters:
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/Size'
@@ -2118,6 +2147,7 @@ paths:
       x-requirements:
       - ELV-004
       - SEC-001
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2154,6 +2184,7 @@ paths:
       x-requirements:
       - ELV-004
       - SEC-002
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2188,6 +2219,7 @@ paths:
       - ELEVE
       x-requirements:
       - ELV-003
+      x-implemented: true
       x-kernel-dependency: Fichiers
       parameters:
       - name: enrollmentId
@@ -2257,6 +2289,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - SEC-002
+      x-implemented: true
       x-kernel-dependency: Fichiers
       parameters:
       - name: documentId
@@ -2297,6 +2330,7 @@ paths:
       - ELEVE
       x-requirements:
       - ELV-002
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2348,6 +2382,7 @@ paths:
       - SEC-001
       - GER-005
       - GER-014
+      x-implemented: true
       parameters:
       - name: siteId
         in: path
@@ -2393,6 +2428,7 @@ paths:
       - SECRETAIRE
       x-requirements:
       - SEC-003
+      x-implemented: true
       parameters:
       - name: documentId
         in: path
@@ -2444,6 +2480,7 @@ paths:
       - SECRETAIRE
       x-requirements:
       - SEC-004
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2489,6 +2526,7 @@ paths:
       - GERANT
       x-requirements:
       - GER-002
+      x-implemented: true
       x-kernel-dependency: Organisations et rôles
       parameters:
       - name: enrollmentId
@@ -2547,6 +2585,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - ELV-005
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2888,6 +2927,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-006
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2935,6 +2975,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - ELV-007
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -2970,6 +3011,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - ELV-009
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -3007,6 +3049,7 @@ paths:
       - ELEVE
       x-requirements:
       - ELV-008
+      x-implemented: true
       x-kernel-dependency: Ordres de paiement
       parameters:
       - name: enrollmentId
@@ -3068,6 +3111,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - ELV-008
+      x-implemented: true
       parameters:
       - name: paymentId
         in: path
@@ -3146,6 +3190,7 @@ paths:
       - SUPER_GERANT
       x-requirements:
       - GER-007
+      x-implemented: true
       parameters:
       - name: siteId
         in: path
@@ -5621,6 +5666,7 @@ paths:
       - MONITEUR
       x-requirements:
       - MON-007
+      x-implemented: true
       parameters:
       - name: lessonId
         in: path
@@ -5671,6 +5717,7 @@ paths:
       - MONITEUR
       x-requirements:
       - MON-007
+      x-implemented: true
       parameters:
       - name: evaluationId
         in: path
@@ -5714,6 +5761,7 @@ paths:
       - ELV-016
       - MON-008
       - GER-014
+      x-implemented: true
       parameters:
       - name: enrollmentId
         in: path
@@ -6717,6 +6765,7 @@ paths:
       x-requirements:
       - EXT-002
       - RM-009
+      x-implemented: true
       x-pending-decision: RM-009 exige une signature, non documentée par le Kernel. Relecture serveur en attendant.
         Format réel du corps à confirmer.
       security: []
