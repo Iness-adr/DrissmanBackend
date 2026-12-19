@@ -1,0 +1,35 @@
+# GitHub ne lit que les workflows placés à la racine du dépôt. Ceux de drissmanbackend/.github
+# servent au miroir officiel, dont le module est la racine.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: drissmanbackend
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Enforce shared production infrastructure
+        run: bash scripts/check-production-compose.sh . docker-compose.prod.yml app drissmanbackend
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: drissmanbackend/pom.xml
+      # Les tests d'intégration démarrent PostgreSQL avec Docker, présent sur ces machines.
+      - name: Build and test
+        run: mvn -B verify
+      - name: Build image
+        run: docker build -t drissmanbackend:ci .

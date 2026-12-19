@@ -1,0 +1,4 @@
+# Liste blanche : rien d'autre (ni .env, ni .git) n'entre dans le contexte de construction.
+*
+!pom.xml
+!src

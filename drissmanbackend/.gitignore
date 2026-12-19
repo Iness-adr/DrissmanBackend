@@ -1,0 +1,10 @@
+# Configuration locale de Claude Code
+.claude/
+
+# Construction
+target/
+
+# Secrets : seul .env.example est versionné
+.env
+.env.*
+!.env.example
