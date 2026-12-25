@@ -8234,8 +8234,25 @@ components:
       - UNDER_REVIEW
       - INCOMPLETE
       - COMPLETE
-      description: Statut administratif du dossier. COMPLETE correspond à « Validé » du CDC. Les pièces servent
-        à présenter l’élève à l’examen national ; elles ne bloquent ni l’inscription ni l’accès aux cours.
+      description: Statut administratif du dossier. UNDER_REVIEW correspond à « En vérification », INCOMPLETE à
+        « Incomplet / Non conforme » (toujours avec un motif, EF-SEC-004), COMPLETE à « Complet », c’est-à-dire
+        « Validé » du CDC. Pas de statut « Refusé » (écarté par l’équipe). Les pièces servent à présenter l’élève
+        à l’examen national ; elles ne bloquent ni l’inscription ni l’accès aux cours.
+    EnrollmentProgress:
+      type: string
+      enum:
+      - DRAFT
+      - SUBMITTED
+      - INCOMPLETE
+      - VALIDATED
+      - ACTIVE
+      - TERMINATED
+      - COMPLETED
+      description: 'État d’avancement montré à l’élève (EF-ELV-004), calculé à partir de status et fileStatus.
+        Libellés : DRAFT Brouillon, SUBMITTED Soumis, INCOMPLETE Incomplet / Non conforme, VALIDATED Validé,
+        ACTIVE Actif, TERMINATED Résiliée, COMPLETED Terminée. Une inscription close affiche sa fin ; un dossier
+        incomplet passe devant ACTIVE, car il demande une action de l’élève (motif dans fileDecisionReason) ;
+        VALIDATED signifie dossier complet en attente du premier paiement.'
     QuoteCreate:
       type: object
       required:
@@ -8323,6 +8340,7 @@ components:
       - licenceCategory
       - status
       - fileStatus
+      - progress
       - createdAt
       properties:
         id:
@@ -8348,6 +8366,8 @@ components:
           $ref: '#/components/schemas/EnrollmentStatus'
         fileStatus:
           $ref: '#/components/schemas/FileStatus'
+        progress:
+          $ref: '#/components/schemas/EnrollmentProgress'
         fileDecisionReason:
           type: string
         instructor:

@@ -9,6 +9,7 @@ import com.yowyob.DrissmanBackend.domain.model.DocumentType;
 import com.yowyob.DrissmanBackend.domain.model.DueInstallment;
 import com.yowyob.DrissmanBackend.domain.model.Enrollment;
 import com.yowyob.DrissmanBackend.domain.model.EnrollmentDocument;
+import com.yowyob.DrissmanBackend.domain.model.EnrollmentProgress;
 import com.yowyob.DrissmanBackend.domain.model.EnrollmentStatus;
 import com.yowyob.DrissmanBackend.domain.model.Evaluation;
 import com.yowyob.DrissmanBackend.domain.model.FileStatus;
@@ -47,12 +48,12 @@ final class EnrollmentViews {
 
     record EnrollmentView(UUID id, PersonRef student, UUID organizationId, UUID siteId, UUID offerVersionId,
             UUID quoteId, LicenceCode licenceCategory, EnrollmentStatus status, FileStatus fileStatus,
-            String fileDecisionReason, PersonRef instructor, Instant createdAt, Instant submittedAt,
-            Instant activatedAt) {
+            EnrollmentProgress progress, String fileDecisionReason, PersonRef instructor, Instant createdAt,
+            Instant submittedAt, Instant activatedAt) {
         static EnrollmentView of(Enrollment e) {
             return new EnrollmentView(e.id(), e.student(), e.organizationId(), e.siteId(), e.offerVersionId(),
-                    e.quoteId(), e.licenceCategory(), e.status(), e.fileStatus(), e.fileDecisionReason(),
-                    e.instructor(), e.createdAt(), e.submittedAt(), e.activatedAt());
+                    e.quoteId(), e.licenceCategory(), e.status(), e.fileStatus(), e.progress(),
+                    e.fileDecisionReason(), e.instructor(), e.createdAt(), e.submittedAt(), e.activatedAt());
         }
     }
 

@@ -90,6 +90,34 @@ class DocumentAndEvaluationApiTest extends IntegrationTest {
         assertThat(school.plan(next(DayOfWeek.MONDAY, 8), 60).status()).isEqualTo(201);
     }
 
+    /** EF-ELV-004 et EF-SEC-004 : « Incomplet / Non conforme » avec motif, visible par l'élève. */
+    @Test
+    void un_dossier_incomplet_montre_son_motif_a_l_eleve_sans_bloquer_l_inscription() {
+        School school = new School();
+        String enrollment = "/enrollments/" + school.enrollment;
+        String decision = enrollment + "/file-decisions";
+        assertThat(get(enrollment, school.student).text("/progress")).isEqualTo("ACTIVE");
+
+        refused(post(decision, school.secretary, Map.of("decision", "INCOMPLETE")), 422, "REASON_REQUIRED");
+        refused(post(decision, school.secretary, Map.of("decision", "INCOMPLETE", "reason", "  ")), 422,
+                "REASON_REQUIRED");
+        post(decision, school.secretary, Map.of("decision", "INCOMPLETE", "reason", "Certificat médical manquant"));
+
+        Reply seen = get(enrollment, school.student);
+        assertThat(seen.text("/status")).isEqualTo("ACTIVE");
+        assertThat(seen.text("/fileStatus")).isEqualTo("INCOMPLETE");
+        assertThat(seen.text("/progress")).isEqualTo("INCOMPLETE");
+        assertThat(seen.text("/fileDecisionReason")).isEqualTo("Certificat médical manquant");
+        assertThat(get("/sites/" + school.site + "/enrollments?fileStatus=INCOMPLETE", school.secretary)
+                .body().at("/totalItems").asInt()).isEqualTo(1);
+
+        // Une nouvelle pièce relance la vérification : l'élève redevient « Actif ».
+        upload(school, school.student, "MEDICAL_CERTIFICATE", "%PDF-1.7 certificat");
+        Reply after = get(enrollment, school.student);
+        assertThat(after.text("/fileStatus")).isEqualTo("UNDER_REVIEW");
+        assertThat(after.text("/progress")).isEqualTo("ACTIVE");
+    }
+
     @Test
     void une_piece_est_controlee_et_reste_privee() {
         School school = new School();

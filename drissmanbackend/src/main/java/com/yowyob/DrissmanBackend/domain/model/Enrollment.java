@@ -25,6 +25,11 @@ public record Enrollment(UUID id, UUID organizationId, UUID siteId, UUID offerVe
                 null, null, false, null, now, null, null);
     }
 
+    /** État d'avancement montré à l'élève (EF-ELV-004). */
+    public EnrollmentProgress progress() {
+        return EnrollmentProgress.of(status, fileStatus);
+    }
+
     public void requireActive() {
         if (status != EnrollmentStatus.ACTIVE) {
             throw DomainException.rule("ENROLLMENT_NOT_ACTIVE",
