@@ -45,12 +45,16 @@ public class CatalogueService implements BrowseCatalogueUseCase {
 
     @Override
     public Mono<Page<PublicSite>> sites(SiteSearch search, int page, int size) {
-        return read(() -> schools.publicSites(search, page, size));
+        if (search.minPrice() != null && search.maxPrice() != null && search.minPrice() > search.maxPrice()) {
+            return Mono.error(new DomainException(DomainException.Kind.INVALID, "INVALID_PRICE_RANGE",
+                    "Le prix minimum doit être inférieur ou égal au prix maximum."));
+        }
+        return read(() -> schools.publicSites(search, clock.instant(), page, size));
     }
 
     @Override
     public Mono<PublicSite> site(UUID siteId) {
-        return read(() -> schools.publicSites(new SiteSearch(siteId, null, null, null, null, null, null, null), 0, 1))
+        return read(() -> schools.publicSites(SiteSearch.site(siteId), clock.instant(), 0, 1))
                 .flatMap(found -> Mono.justOrEmpty(found.items().stream().findFirst()))
                 .switchIfEmpty(Mono.error(() -> DomainException.notFound("Site")));
     }
@@ -79,7 +83,14 @@ public class CatalogueService implements BrowseCatalogueUseCase {
     private Mono<Page<OpenOffer>> open(UUID siteId, List<UUID> offerIds, LicenceCode category, int page, int size) {
         return read(() -> Mono.zip(offers.open(siteId, offerIds, category, clock.instant(), page, size),
                         offers.requirements(null, clock.instant())))
-                .map(data -> data.getT1().map(o -> new OpenOffer(o, required(o.terms(), data.getT2()))));
+                .map(data -> data.getT1().map(o -> new OpenOffer(o, required(o.terms(), data.getT2()),
+                        minimumAge(o.terms().licenceCategory(), data.getT2()))));
+    }
+
+    /** EF-VIS-004 : âge légal minimum de la catégorie, d'après la version en vigueur du référentiel. */
+    static Integer minimumAge(LicenceCode category, List<Requirement> base) {
+        return base.stream().filter(r -> r.licenceCategory() == category).map(Requirement::minimumAge)
+                .filter(java.util.Objects::nonNull).findFirst().orElse(null);
     }
 
     @Override

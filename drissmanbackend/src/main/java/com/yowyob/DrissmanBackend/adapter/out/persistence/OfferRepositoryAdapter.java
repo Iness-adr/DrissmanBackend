@@ -158,7 +158,8 @@ public class OfferRepositoryAdapter implements OfferRepositoryPort {
                 String.class)
                 .map(row -> new Requirement(LicenceCode.valueOf(row.get("licence_category", String.class)),
                         List.copyOf(Sql.enums(DocumentType.class, row.get("documents", String[].class))),
-                        row.get("version_number", Integer.class), row.get("effective_from", Instant.class)))
+                        row.get("version_number", Integer.class), row.get("effective_from", Instant.class),
+                        row.get("minimum_age", Integer.class)))
                 .all().collectList();
     }
 

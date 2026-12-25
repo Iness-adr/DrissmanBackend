@@ -33,6 +33,10 @@ public class SchoolRepositoryAdapter implements SchoolRepositoryPort {
                 + cos(radians(:lat)) * cos(radians(s.latitude)) * power(sin(radians(s.longitude - :lng) / 2), 2)))))
             """;
 
+    /** Prix total d'une offre, comme {@code OfferTerms.totalPrice()} : formation, plus l'examen s'il est inclus. */
+    private static final String TOTAL_PRICE = "((f.terms ->> 'trainingPrice')::bigint + CASE WHEN"
+            + " (f.terms ->> 'examFeeIncluded')::boolean THEN (f.terms ->> 'examFee')::bigint ELSE 0 END)";
+
     private final DatabaseClient db;
     private final Json json;
 
@@ -137,10 +141,21 @@ public class SchoolRepositoryAdapter implements SchoolRepositoryPort {
     }
 
     @Override
-    public Mono<Page<PublicSite>> publicSites(SiteSearch c, int page, int size) {
+    public Mono<Page<PublicSite>> publicSites(SiteSearch c, Instant now, int page, int size) {
         boolean located = c.latitude() != null;
+        boolean priced = c.minPrice() != null || c.maxPrice() != null;
+        // Offre ouverte la moins chère du site, mêmes conditions que la vitrine des offres (DOM-03).
+        String lowest = " LEFT JOIN LATERAL (SELECT min(" + TOTAL_PRICE + ") AS lowest_price FROM offers f"
+                + " WHERE f.site_id = s.id AND f.status = 'PUBLISHED' AND f.valid_until > :now"
+                + " AND (f.terms ->> 'validFrom')::timestamptz <= :now"
+                + " AND (f.capacity IS NULL OR f.seats_taken < f.capacity)"
+                + " AND (CAST(:category AS varchar) IS NULL OR f.licence_category = :category)"
+                + " AND (CAST(:minPrice AS bigint) IS NULL OR " + TOTAL_PRICE + " >= :minPrice)"
+                + " AND (CAST(:maxPrice AS bigint) IS NULL OR " + TOTAL_PRICE + " <= :maxPrice)) p ON true";
         String from = " FROM sites s JOIN auto_schools o ON o.id = s.organization_id AND o.status = 'ACTIVE'"
+                + lowest
                 + " WHERE s.status = 'ACTIVE'"
+                + (priced ? " AND p.lowest_price IS NOT NULL" : "")
                 + " AND (CAST(:site AS uuid) IS NULL OR s.id = :site)"
                 + " AND (CAST(:org AS uuid) IS NULL OR s.organization_id = :org)"
                 + " AND (CAST(:category AS varchar) IS NULL OR :category = ANY (s.licence_categories))"
@@ -149,18 +164,23 @@ public class SchoolRepositoryAdapter implements SchoolRepositoryPort {
                 + " AND (CAST(:district AS varchar) IS NULL OR " + PLAIN.formatted("s.district") + " = "
                 + PLAIN.formatted(":district") + ")"
                 + (located ? " AND " + DISTANCE + " <= :radius" : "");
-        String select = SITE + ", coalesce(o.trade_name, o.legal_name) AS organization_name, "
+        String order = c.sort() == SiteSort.PRICE ? "p.lowest_price NULLS LAST, " + (located ? "distance, " : "")
+                : located ? "distance, " : "";
+        String select = SITE + ", coalesce(o.trade_name, o.legal_name) AS organization_name, p.lowest_price, "
                 + (located ? DISTANCE + "::int" : "NULL::int") + " AS distance" + from + " ORDER BY "
-                + (located ? "distance, " : "") + "s.name, s.id LIMIT :size OFFSET :skip";
-        return bind(db.sql("SELECT count(*)" + from), c).mapValue(Long.class).one()
-                .flatMap(total -> bind(db.sql(select), c).bind("size", size).bind("skip", (long) page * size)
+                + order + "s.name, s.id LIMIT :size OFFSET :skip";
+        return bind(db.sql("SELECT count(*)" + from), c, now).mapValue(Long.class).one()
+                .flatMap(total -> bind(db.sql(select), c, now).bind("size", size).bind("skip", (long) page * size)
                         .map(row -> new PublicSite(site(row), row.get("organization_name", String.class),
-                                row.get("distance", Integer.class))).all().collectList()
+                                row.get("distance", Integer.class), row.get("lowest_price", Long.class)))
+                        .all().collectList()
                         .map(items -> new Page<>(items, page, size, total)));
     }
 
-    private static GenericExecuteSpec bind(GenericExecuteSpec sql, SiteSearch c) {
-        GenericExecuteSpec spec = bindNullable(sql, "site", c.siteId(), UUID.class);
+    private static GenericExecuteSpec bind(GenericExecuteSpec sql, SiteSearch c, Instant now) {
+        GenericExecuteSpec spec = bindNullable(sql.bind("now", now), "site", c.siteId(), UUID.class);
+        spec = bindNullable(spec, "minPrice", c.minPrice(), Long.class);
+        spec = bindNullable(spec, "maxPrice", c.maxPrice(), Long.class);
         spec = bindNullable(spec, "org", c.organizationId(), UUID.class);
         spec = bindNullable(spec, "category", Sql.name(c.licenceCategory()), String.class);
         spec = bindNullable(spec, "city", c.city(), String.class);

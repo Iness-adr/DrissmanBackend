@@ -25,7 +25,10 @@ public interface BrowseCatalogueUseCase {
 
     Mono<List<Requirement>> documentRequirements(LicenceCode category);
 
-    /** @param requiredDocuments liste de base du permis, complétée par celle de l'offre */
-    record OpenOffer(Offer offer, List<DocumentType> requiredDocuments) {
+    /**
+     * @param requiredDocuments liste de base du permis, complétée par celle de l'offre
+     * @param minimumAge        âge légal minimum de la catégorie (EF-VIS-004) ; nul s'il n'est pas renseigné
+     */
+    record OpenOffer(Offer offer, List<DocumentType> requiredDocuments, Integer minimumAge) {
     }
 }

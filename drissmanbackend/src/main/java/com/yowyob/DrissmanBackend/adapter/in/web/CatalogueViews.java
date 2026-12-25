@@ -57,13 +57,17 @@ final class CatalogueViews {
         }
     }
 
-    /** {@code verified} : seules les auto-écoles approuvées arrivent jusqu'à la vitrine. */
+    /**
+     * {@code verified} : seules les auto-écoles approuvées arrivent jusqu'à la vitrine. {@code lowestPrice} : prix
+     * « à partir de » des offres ouvertes retenues par la recherche (DOM-03), absent s'il n'y en a pas.
+     */
     record PublicSiteSummaryView(UUID id, UUID organizationId, String name, String city, String district,
-            Integer distanceMeters, Set<LicenceCode> licenceCategories, boolean verified) {
+            Integer distanceMeters, Set<LicenceCode> licenceCategories, boolean verified, Money lowestPrice) {
         static PublicSiteSummaryView of(PublicSite p) {
             Site s = p.site();
             return new PublicSiteSummaryView(s.id(), s.organizationId(), s.name(), s.address().city(),
-                    s.address().district(), p.distanceMeters(), s.licenceCategories(), true);
+                    s.address().district(), p.distanceMeters(), s.licenceCategories(), true,
+                    p.lowestPrice() == null ? null : Money.of(p.lowestPrice()));
         }
     }
 
@@ -89,7 +93,7 @@ final class CatalogueViews {
             Money trainingPrice, Money examFee, boolean examFeeIncluded, Money totalPrice, int theoryMinutes,
             int practicalMinutes, List<String> includedServices, List<String> excludedServices,
             String cancellationPolicy, String refundPolicy, List<DocumentType> requiredDocuments,
-            List<InstallmentView> installments, Instant validUntil) {
+            List<InstallmentView> installments, Instant validUntil, Integer minimumAge) {
         static PublicOfferView of(OpenOffer open) {
             Offer o = open.offer();
             OfferTerms t = o.terms();
@@ -97,7 +101,7 @@ final class CatalogueViews {
                     Money.of(t.trainingPrice()), Money.of(t.examFee()), t.examFeeIncluded(), Money.of(t.totalPrice()),
                     t.theoryMinutes(), t.practicalMinutes(), t.includedServices(), t.excludedServices(),
                     t.cancellationPolicy(), REFUND_POLICY, open.requiredDocuments(), InstallmentView.of(t),
-                    t.validUntil());
+                    t.validUntil(), open.minimumAge());
         }
     }
 

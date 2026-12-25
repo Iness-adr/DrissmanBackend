@@ -185,6 +185,11 @@ class SchoolAndOfferApiTest extends Journey {
         assertThat(get("/enrollments/" + enrollment + "/contract", student).body().at("/totalPrice/amount").asLong())
                 .isEqualTo(120_000);
         assertThat(get(path + "/versions", school.owner).body().at("/totalItems").asInt()).isEqualTo(2);
+        // Une modification de brouillon n'émet rien ; chaque étape publique émet un événement.
+        assertThat(events(draft.id())).containsExactly("OffrePubliee", "OffreDesactivee", "VersionOffreCreee",
+                "OffrePubliee");
+        assertThat(query("SELECT payload->>'reason' FROM outbox_events WHERE aggregate_id = ?"
+                + " AND event_type = 'OffreDesactivee'", draft.id())).containsExactly("Fin de promotion");
         operator(pay(student, enrollment, 1).id(), "SUCCEEDED");
         assertThat(status(student, enrollment)).isEqualTo("ACTIVE");
     }
@@ -206,6 +211,59 @@ class SchoolAndOfferApiTest extends Journey {
                 .isEqualTo("EXPIRED");
         refused(post("/enrollments", student, Map.of("quoteId", quote), key()), 409, "QUOTE_EXPIRED");
         assertThat(post("/offers/" + offer + "/versions", school.owner, offerBody(5)).status()).isEqualTo(201);
+    }
+
+    private static Map<String, Object> priced(long total) {
+        Map<String, Object> body = new HashMap<>(offerBody(null));
+        body.putAll(Map.of("trainingPrice", money(total), "examFeeIncluded", false, "installments",
+                List.of(Map.of("rank", 1, "amount", money(total), "dueDaysAfterSubmission", 0))));
+        return body;
+    }
+
+    /** DOM-03 : fourchette de prix et tri par prix « à partir de ». */
+    @Test
+    void la_recherche_publique_filtre_et_trie_par_prix() {
+        // Prix improbables : les sites des autres tests restent hors de la fourchette.
+        OwnedSchool dear = new OwnedSchool();
+        dear.publish(priced(777_009));
+        OwnedSchool cheap = new OwnedSchool();
+        cheap.publish(priced(777_003));
+        cheap.publish(priced(777_500));
+        String range = "/public/sites?minPrice=777000&maxPrice=777100";
+
+        Reply found = get(range + "&sort=PRICE", null);
+        assertThat(found.body().at("/totalItems").asInt()).isEqualTo(2);
+        assertThat(found.text("/items/0/id")).isEqualTo(cheap.site.toString());
+        assertThat(found.body().at("/items/0/lowestPrice/amount").asLong()).isEqualTo(777_003);
+        assertThat(found.text("/items/0/lowestPrice/currency")).isEqualTo("XAF");
+        assertThat(found.text("/items/1/id")).isEqualTo(dear.site.toString());
+        assertThat(found.body().at("/items/1/lowestPrice/amount").asLong()).isEqualTo(777_009);
+
+        assertThat(get("/public/sites?minPrice=777004&maxPrice=777100", null).body().at("/totalItems").asInt())
+                .isEqualTo(1);
+        assertThat(get(range + "&licenceCategory=C", null).body().at("/totalItems").asInt()).isZero();
+        // Sans fourchette, le prix « à partir de » reste la moins chère de toutes les offres ouvertes.
+        assertThat(get("/public/organizations/" + cheap.org + "/sites", null).body().at("/items/0/lowestPrice/amount")
+                .asLong()).isEqualTo(777_003);
+        refused(get("/public/sites?minPrice=10&maxPrice=5", null), 400, "INVALID_PRICE_RANGE");
+    }
+
+    /** EF-VIS-004 : l'offre affiche l'âge légal minimum de sa catégorie (A 16, B 18, C 20, D 21). */
+    @Test
+    void l_offre_publique_affiche_l_age_minimum_de_sa_categorie() {
+        OwnedSchool school = new OwnedSchool();
+        UUID offer = school.publish((Integer) null);
+        assertThat(get("/public/offers/" + offer, null).body().at("/minimumAge").asInt()).isEqualTo(18);
+        assertThat(get("/public/sites/" + school.site + "/offers?licenceCategory=B", null).body()
+                .at("/items/0/minimumAge").asInt()).isEqualTo(18);
+
+        Reply heavy = get("/document-requirements?licenceCategory=C", school.owner);
+        assertThat(heavy.body().at("/0/minimumAge").asInt()).isEqualTo(20);
+        assertThat(get("/document-requirements?licenceCategory=A", school.owner).body().at("/0/minimumAge").asInt())
+                .isEqualTo(16);
+        // Nouvelle version du référentiel : la liste des pièces est reprise telle quelle.
+        assertThat(heavy.body().at("/0/versionNumber").asInt()).isEqualTo(2);
+        assertThat(heavy.body().at("/0/documents").size()).isEqualTo(3);
     }
 
     @Test

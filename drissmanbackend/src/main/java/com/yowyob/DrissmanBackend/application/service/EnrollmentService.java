@@ -4,6 +4,9 @@ import com.yowyob.DrissmanBackend.application.Page;
 import com.yowyob.DrissmanBackend.application.port.in.EnrollUseCase;
 import com.yowyob.DrissmanBackend.application.port.out.AuditPort;
 import com.yowyob.DrissmanBackend.application.port.out.EnrollmentPort;
+import com.yowyob.DrissmanBackend.application.port.out.EventOutboxPort;
+import com.yowyob.DrissmanBackend.domain.event.DomainEvent;
+import java.util.Map;
 import com.yowyob.DrissmanBackend.application.port.out.LessonRepositoryPort;
 import com.yowyob.DrissmanBackend.application.port.out.OfferRepositoryPort;
 import com.yowyob.DrissmanBackend.application.port.out.PaymentRepositoryPort;
@@ -46,12 +49,13 @@ public class EnrollmentService implements EnrollUseCase {
     private final InstructorRules instructors;
     private final ProfilePort profiles;
     private final AuditPort audit;
+    private final EventOutboxPort events;
     private final Clock clock;
 
     public EnrollmentService(SiteAccess access, EnrollmentAccess enrollmentAccess, TransactionPort transaction,
             IdempotencyGuard idempotency, OfferRepositoryPort offers, EnrollmentPort enrollments,
             PaymentRepositoryPort payments, LessonRepositoryPort lessons, InstructorRules instructors,
-            ProfilePort profiles, AuditPort audit, Clock clock) {
+            ProfilePort profiles, AuditPort audit, EventOutboxPort events, Clock clock) {
         this.access = access;
         this.enrollmentAccess = enrollmentAccess;
         this.transaction = transaction;
@@ -63,6 +67,7 @@ public class EnrollmentService implements EnrollUseCase {
         this.instructors = instructors;
         this.profiles = profiles;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -138,8 +143,17 @@ public class EnrollmentService implements EnrollUseCase {
                                                                     today.plusDays(i.dueDaysAfterSubmission()), null))
                                                             .toList())))
                                             .then(Mono.defer(() -> audited(user, "ELEVE", "ENROLLMENT_SUBMITTED", null,
-                                                    data.getT1(), after)));
+                                                    data.getT1(), after)))
+                                            .flatMap(e -> contractSigned(e, data.getT2(), now));
                                 }))));
+    }
+
+    /** Contexte 4 : ContratSigné, le contrat est figé sur cette version d'offre (RM-004, §6 de la répartition). */
+    private Mono<Enrollment> contractSigned(Enrollment e, Offer offer, Instant now) {
+        return events.append(DomainEvent.of(DomainEvent.Type.ContratSigne, e.organizationId(), e.id(), Map.of(
+                "enrollmentId", e.id(), "studentId", e.student().id(), "siteId", e.siteId(), "offerId", offer.id(),
+                "offerVersionId", e.offerVersionId(), "licenceCategory", e.licenceCategory().name(), "termsVersion",
+                e.termsVersion(), "totalPrice", offer.terms().totalPrice(), "currency", "XAF"), now)).thenReturn(e);
     }
 
     // ---------------------------------------------------------------- consultation

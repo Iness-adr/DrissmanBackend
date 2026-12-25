@@ -42,7 +42,13 @@ public interface OfferRepositoryPort {
     /** Liste de base des pièces exigées, sans les ajouts de l'offre. */
     Mono<List<Requirement>> requirements(LicenceCode category, Instant now);
 
+    /**
+     * Conditions d'accès d'une catégorie de permis, versionnées (RM-003) : pièces exigées et âge minimum
+     * (EF-VIS-004, valeurs fournies par l'équipe, voir la migration 005).
+     *
+     * @param minimumAge nul dans les versions antérieures à son introduction
+     */
     record Requirement(LicenceCode licenceCategory, List<DocumentType> documents, int versionNumber,
-            Instant effectiveFrom) {
+            Instant effectiveFrom, Integer minimumAge) {
     }
 }

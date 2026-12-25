@@ -3,6 +3,8 @@ package com.yowyob.DrissmanBackend.application.service;
 import com.yowyob.DrissmanBackend.application.Page;
 import com.yowyob.DrissmanBackend.application.port.in.PayUseCase;
 import com.yowyob.DrissmanBackend.application.port.out.AuditPort;
+import com.yowyob.DrissmanBackend.application.port.out.EventOutboxPort;
+import com.yowyob.DrissmanBackend.domain.event.DomainEvent;
 import com.yowyob.DrissmanBackend.application.port.out.EnrollmentPort;
 import com.yowyob.DrissmanBackend.application.port.out.OfferRepositoryPort;
 import com.yowyob.DrissmanBackend.application.port.out.PaymentGatewayPort;
@@ -71,11 +73,12 @@ public class PaymentService implements PayUseCase {
     private final PaymentRepositoryPort payments;
     private final PaymentGatewayPort gateway;
     private final AuditPort audit;
+    private final EventOutboxPort events;
     private final Clock clock;
 
     public PaymentService(SiteAccess sites, EnrollmentAccess access, TransactionPort transaction,
             IdempotencyGuard idempotency, EnrollmentPort enrollments, OfferRepositoryPort offers, PaymentRepositoryPort payments,
-            PaymentGatewayPort gateway, AuditPort audit, Clock clock) {
+            PaymentGatewayPort gateway, AuditPort audit, EventOutboxPort events, Clock clock) {
         this.sites = sites;
         this.access = access;
         this.transaction = transaction;
@@ -85,6 +88,7 @@ public class PaymentService implements PayUseCase {
         this.payments = payments;
         this.gateway = gateway;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -282,9 +286,19 @@ public class PaymentService implements PayUseCase {
     private Mono<Void> activate(AuthenticatedUser system, Enrollment e, Instant now) {
         return offers.findVersion(e.offerVersionId()).map(Offer::terms)
                 .flatMap(terms -> enrollments.update(e.activate(now))
-                        .flatMap(active -> credit(active, terms, now).then(Mono.defer(() -> audit.record(
-                                new AuditPort.Entry(system, "SYSTEME", e.organizationId(), "ENROLLMENT_ACTIVATED",
-                                        "ENROLLMENT", e.id(), null, e, active))))));
+                        .flatMap(active -> credit(active, terms, now)
+                                .then(Mono.defer(() -> audit.record(new AuditPort.Entry(system, "SYSTEME",
+                                        e.organizationId(), "ENROLLMENT_ACTIVATED", "ENROLLMENT", e.id(), null, e,
+                                        active))))
+                                .then(Mono.defer(() -> validated(active, terms, now)))));
+    }
+
+    /** Contexte 4 : InscriptionValidée, l'élève peut commencer sa formation (§6 de la répartition). */
+    private Mono<Void> validated(Enrollment e, OfferTerms terms, Instant now) {
+        return events.append(DomainEvent.of(DomainEvent.Type.InscriptionValidee, e.organizationId(), e.id(),
+                java.util.Map.of("enrollmentId", e.id(), "studentId", e.student().id(), "siteId", e.siteId(),
+                        "licenceCategory", e.licenceCategory().name(), "theoryMinutes", terms.theoryMinutes(),
+                        "practicalMinutes", terms.practicalMinutes()), now));
     }
 
     private Mono<Void> credit(Enrollment e, OfferTerms terms, Instant now) {

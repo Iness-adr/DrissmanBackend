@@ -3,7 +3,7 @@ package com.yowyob.DrissmanBackend;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yowyob.DrissmanBackend.support.Contract;
-import com.yowyob.DrissmanBackend.support.IntegrationTest;
+import com.yowyob.DrissmanBackend.support.Journey;
 import java.nio.charset.StandardCharsets;
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -17,9 +17,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.web.reactive.function.BodyInserters;
 
-class DocumentAndEvaluationApiTest extends IntegrationTest {
+class DocumentAndEvaluationApiTest extends Journey {
 
     private Reply upload(School school, String token, String type, String content) {
+        return upload(school.enrollment, token, type, content);
+    }
+
+    private Reply upload(UUID enrollment, String token, String type, String content) {
         MultipartBodyBuilder form = new MultipartBodyBuilder();
         form.part("file", new ByteArrayResource(content.getBytes(StandardCharsets.ISO_8859_1)) {
             @Override
@@ -28,7 +32,7 @@ class DocumentAndEvaluationApiTest extends IntegrationTest {
             }
         });
         form.part("documentType", type);
-        String path = "/api/v1/enrollments/" + school.enrollment + "/documents";
+        String path = "/api/v1/enrollments/" + enrollment + "/documents";
         var result = web.post().uri(path).header("Authorization", "Bearer " + token)
                 .body(BodyInserters.fromMultipartData(form.build())).exchange().expectBody().returnResult();
         var json = JSON.readTree(result.getResponseBody());
@@ -59,6 +63,7 @@ class DocumentAndEvaluationApiTest extends IntegrationTest {
         refused(decide(identity, school.secretary, Map.of("decision", "REJECT")), 422, "REASON_REQUIRED");
         assertThat(decide(identity, school.secretary, Map.of("decision", "REJECT", "reason", "Illisible"))
                 .text("/rejectionReason")).isEqualTo("Illisible");
+        assertThat(events(identity)).containsExactly("PieceRejetee");
         refused(decide(identity, school.secretary, Map.of("decision", "VALIDATE")), 409, "DOCUMENT_ALREADY_DECIDED");
         assertThat(get(file, school.student).body().at("/missing").size()).isEqualTo(3);
 
@@ -77,6 +82,7 @@ class DocumentAndEvaluationApiTest extends IntegrationTest {
         assertThat(get(file, school.secretary).body().at("/documents").size()).isEqualTo(4);
         assertThat(post(complete, school.secretary, Map.of("decision", "COMPLETE")).text("/fileStatus"))
                 .isEqualTo("COMPLETE");
+        assertThat(events(school.enrollment)).containsExactly("DossierComplet");
 
         // Une pièce expirée ou une nouvelle version remet le dossier en question.
         sql("UPDATE enrollment_documents SET expires_at = '2020-01-01' WHERE id = ?", replaced.id());
@@ -88,6 +94,26 @@ class DocumentAndEvaluationApiTest extends IntegrationTest {
         refused(decide(photo, school.secretary, Map.of("decision", "VALIDATE")), 409, "DOCUMENT_REPLACED");
         // Le dossier ne bloque pas les cours.
         assertThat(school.plan(next(DayOfWeek.MONDAY, 8), 60).status()).isEqualTo(201);
+    }
+
+    /** DOM-06 : l'empreinte SHA-256 rend le dépôt idempotent. */
+    @Test
+    void redeposer_le_meme_fichier_ne_cree_pas_de_nouvelle_version() {
+        School school = new School();
+        Reply first = upload(school, school.student, "PHOTO", "\u0089PNG même photo");
+        int stored = KERNEL.calls("POST", "/api/files").size();
+
+        Reply again = upload(school, school.student, "PHOTO", "\u0089PNG même photo");
+        assertThat(again.status()).isEqualTo(201);
+        assertThat(again.id()).isEqualTo(first.id());
+        assertThat(again.body().at("/versionNumber").asInt()).isEqualTo(1);
+        assertThat(KERNEL.calls("POST", "/api/files")).hasSize(stored);
+
+        // Refusé, le même fichier ne revient pas ; un autre fichier crée la version 2.
+        decide(first.id(), school.secretary, Map.of("decision", "REJECT", "reason", "Floue"));
+        refused(upload(school, school.student, "PHOTO", "\u0089PNG même photo"), 409, "SAME_FILE_ALREADY_REJECTED");
+        assertThat(upload(school, school.student, "PHOTO", "\u0089PNG nette").body().at("/versionNumber").asInt())
+                .isEqualTo(2);
     }
 
     /** EF-ELV-004 et EF-SEC-004 : « Incomplet / Non conforme » avec motif, visible par l'élève. */
@@ -116,6 +142,30 @@ class DocumentAndEvaluationApiTest extends IntegrationTest {
         Reply after = get(enrollment, school.student);
         assertThat(after.text("/fileStatus")).isEqualTo("UNDER_REVIEW");
         assertThat(after.text("/progress")).isEqualTo("ACTIVE");
+    }
+
+    /** Décision d'équipe : le dossier se dépose une fois l'inscription active et toutes les tranches payées. */
+    @Test
+    void le_dossier_se_depose_une_fois_l_inscription_active_et_toutes_les_tranches_payees() {
+        String student = person();
+        OwnedSchool school = new OwnedSchool();
+        UUID offer = school.publish(5);
+        UUID enrollment = submitted(student, offer);
+        refused(upload(enrollment, student, "PHOTO", "%PDF photo"), 422, "ENROLLMENT_NOT_ACTIVE");
+
+        operator(pay(student, enrollment, 1).id(), "SUCCEEDED");
+        assertThat(status(student, enrollment)).isEqualTo("ACTIVE");
+        refused(upload(enrollment, student, "PHOTO", "%PDF photo"), 422, "INSTALLMENTS_NOT_PAID");
+
+        operator(pay(student, enrollment, 2).id(), "SUCCEEDED");
+        assertThat(upload(enrollment, student, "PHOTO", "%PDF photo").body().at("/versionNumber").asInt())
+                .isEqualTo(1);
+
+        // Événements des contextes 3 et 4, écrits dans l'outbox avec la donnée qu'ils décrivent.
+        assertThat(events(offer)).containsExactly("OffrePubliee");
+        assertThat(events(enrollment)).containsExactly("ContratSigne", "InscriptionValidee");
+        assertThat(query("SELECT payload->>'termsVersion' FROM outbox_events WHERE aggregate_id = ?"
+                + " AND event_type = 'ContratSigne'", enrollment)).containsExactly("2026-01");
     }
 
     @Test

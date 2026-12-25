@@ -34,3 +34,12 @@ databaseChangeLog:
   - include:
       file: 003-inscription.sql
       relativeToChangelogFile: true
+  - include:
+      file: 004-documents-empreinte.sql
+      relativeToChangelogFile: true
+  - include:
+      file: 005-conditions-acces.sql
+      relativeToChangelogFile: true
+  - include:
+      file: 006-outbox.sql
+      relativeToChangelogFile: true

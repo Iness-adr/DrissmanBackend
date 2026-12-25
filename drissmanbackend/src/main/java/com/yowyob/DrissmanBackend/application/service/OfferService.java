@@ -3,6 +3,10 @@ package com.yowyob.DrissmanBackend.application.service;
 import com.yowyob.DrissmanBackend.application.Page;
 import com.yowyob.DrissmanBackend.application.port.in.ManageOffersUseCase;
 import com.yowyob.DrissmanBackend.application.port.out.AuditPort;
+import com.yowyob.DrissmanBackend.application.port.out.EventOutboxPort;
+import com.yowyob.DrissmanBackend.domain.event.DomainEvent;
+import java.util.HashMap;
+import java.util.Map;
 import com.yowyob.DrissmanBackend.application.port.out.OfferRepositoryPort;
 import com.yowyob.DrissmanBackend.application.port.out.SchoolRepositoryPort;
 import com.yowyob.DrissmanBackend.application.port.out.TransactionPort;
@@ -28,15 +32,17 @@ public class OfferService implements ManageOffersUseCase {
     private final OfferRepositoryPort offers;
     private final SchoolRepositoryPort schools;
     private final AuditPort audit;
+    private final EventOutboxPort events;
     private final Clock clock;
 
     public OfferService(SiteAccess access, TransactionPort transaction, OfferRepositoryPort offers,
-            SchoolRepositoryPort schools, AuditPort audit, Clock clock) {
+            SchoolRepositoryPort schools, AuditPort audit, EventOutboxPort events, Clock clock) {
         this.access = access;
         this.transaction = transaction;
         this.offers = offers;
         this.schools = schools;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -84,27 +90,39 @@ public class OfferService implements ManageOffersUseCase {
         return change(user, offerId, "OFFER_UPDATED", null, (o, now) -> {
             if (o.version() != expectedVersion) throw LessonService.staleVersion();
             return o.edit(terms);
-        }, terms);
+        }, terms, null);
     }
 
     @Override
     public Mono<Offer> publish(AuthenticatedUser user, UUID offerId) {
-        return change(user, offerId, "OFFER_PUBLISHED", null, Offer::publish, null);
+        return change(user, offerId, "OFFER_PUBLISHED", null, Offer::publish, null, DomainEvent.Type.OffrePubliee);
     }
 
     @Override
     public Mono<Offer> withdraw(AuthenticatedUser user, UUID offerId, String reason) {
-        return change(user, offerId, "OFFER_WITHDRAWN", reason, Offer::withdraw, null);
+        return change(user, offerId, "OFFER_WITHDRAWN", reason, Offer::withdraw, null,
+                DomainEvent.Type.OffreDesactivee);
     }
 
+    /** @param event événement à émettre dans la même transaction ; nul pour une modification de brouillon */
     private Mono<Offer> change(AuthenticatedUser user, UUID offerId, String action, String reason,
-            BiFunction<Offer, Instant, Offer> change, OfferTerms newTerms) {
+            BiFunction<Offer, Instant, Offer> change, OfferTerms newTerms, DomainEvent.Type event) {
         return manageable(user, offerId).flatMap(found -> transaction.execute(user,
                 () -> offers.findLatestForUpdate(offerId).flatMap(before -> (newTerms == null ? Mono.<Void>empty()
                                 : requireTaught(before.siteId(), newTerms))
                         .then(Mono.fromSupplier(() -> change.apply(before, clock.instant())))
                         .flatMap(offers::update)
-                        .flatMap(after -> audited(user, action, reason, before, after)))));
+                        .flatMap(after -> audited(user, action, reason, before, after))
+                        .flatMap(after -> event == null ? Mono.just(after) : emitted(event, after, reason)))));
+    }
+
+    /** Contexte 3 : OffrePubliée, VersionOffreCréée, OffreDésactivée (§6 du document de répartition). */
+    private Mono<Offer> emitted(DomainEvent.Type type, Offer o, String reason) {
+        Map<String, Object> data = new HashMap<>(Map.of("offerId", o.id(), "offerVersionId", o.versionId(),
+                "versionNumber", o.versionNumber(), "siteId", o.siteId(), "licenceCategory",
+                o.terms().licenceCategory().name(), "totalPrice", o.terms().totalPrice(), "currency", "XAF"));
+        if (reason != null) data.put("reason", reason);
+        return events.append(DomainEvent.of(type, o.organizationId(), o.id(), data, clock.instant())).thenReturn(o);
     }
 
     @Override
@@ -118,7 +136,8 @@ public class OfferService implements ManageOffersUseCase {
                             .then(Mono.defer(() -> expired == before ? Mono.just(before) : offers.update(expired)))
                             .then(Mono.defer(() -> offers.insert(Offer.draft(before.organizationId(), before.siteId(),
                                     before, terms, now))))
-                            .flatMap(after -> audited(user, "OFFER_VERSION_CREATED", null, before, after));
+                            .flatMap(after -> audited(user, "OFFER_VERSION_CREATED", null, before, after))
+                            .flatMap(after -> emitted(DomainEvent.Type.VersionOffreCreee, after, null));
                 })));
     }
 

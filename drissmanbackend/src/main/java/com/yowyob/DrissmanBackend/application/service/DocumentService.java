@@ -4,6 +4,8 @@ import com.yowyob.DrissmanBackend.application.port.in.ReviewDocumentsUseCase;
 import com.yowyob.DrissmanBackend.application.port.out.AuditPort;
 import com.yowyob.DrissmanBackend.application.port.out.EnrollmentDocumentRepositoryPort;
 import com.yowyob.DrissmanBackend.application.port.out.EnrollmentPort;
+import com.yowyob.DrissmanBackend.application.port.out.EventOutboxPort;
+import com.yowyob.DrissmanBackend.domain.event.DomainEvent;
 import com.yowyob.DrissmanBackend.application.port.out.FileStoragePort;
 import com.yowyob.DrissmanBackend.application.port.out.FileStoragePort.StoredFile;
 import com.yowyob.DrissmanBackend.application.port.out.OfferRepositoryPort;
@@ -38,11 +40,12 @@ public class DocumentService implements ReviewDocumentsUseCase {
     private final OfferRepositoryPort offers;
     private final FileStoragePort files;
     private final AuditPort audit;
+    private final EventOutboxPort events;
     private final Clock clock;
 
     public DocumentService(EnrollmentAccess access, TransactionPort transaction, EnrollmentPort enrollments,
             EnrollmentDocumentRepositoryPort documents, OfferRepositoryPort offers, FileStoragePort files,
-            AuditPort audit, Clock clock) {
+            AuditPort audit, EventOutboxPort events, Clock clock) {
         this.access = access;
         this.transaction = transaction;
         this.enrollments = enrollments;
@@ -50,6 +53,7 @@ public class DocumentService implements ReviewDocumentsUseCase {
         this.offers = offers;
         this.files = files;
         this.audit = audit;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -59,21 +63,34 @@ public class DocumentService implements ReviewDocumentsUseCase {
         if (!supported(file.content())) {
             return Mono.error(DomainException.rule("UNSUPPORTED_FILE_TYPE", "Formats acceptés : PDF, JPEG ou PNG."));
         }
+        String sha256 = EnrollmentDocument.fingerprint(file.content());
         return access.own(user, enrollmentId)
-                .doOnNext(Enrollment::requireOpen)
-                .flatMap(e -> files.store(user, file, type.name()))
+                .flatMap(e -> transaction.execute(user, () -> enrollments.installments(enrollmentId))
+                        .defaultIfEmpty(List.of()).doOnNext(e::requireDocumentsAllowed).thenReturn(e))
+                // Même fichier que la dernière version : rien à stocker dans le Kernel ni à réexaminer (DOM-06).
+                .flatMap(e -> transaction.execute(user, () -> documents.byEnrollment(enrollmentId))
+                        .map(all -> EnrollmentDocument.sameAsLatest(all, type, sha256, today())))
+                .flatMap(same -> same.map(Mono::just).orElseGet(() -> store(user, enrollmentId, type, file, sha256)));
+    }
+
+    private Mono<EnrollmentDocument> store(AuthenticatedUser user, UUID enrollmentId, DocumentType type,
+            StoredFile file, String sha256) {
+        return files.store(user, file, type.name())
                 .flatMap(fileId -> transaction.execute(user, () -> enrollments.findForUpdate(enrollmentId)
                         .flatMap(e -> documents.byEnrollment(enrollmentId).flatMap(all -> {
-                            int version = all.stream().filter(d -> d.documentType() == type)
-                                    .mapToInt(EnrollmentDocument::versionNumber).max().orElse(0) + 1;
+                            // Revérifié sous verrou : deux dépôts simultanés du même fichier ne font qu'une version.
+                            var same = EnrollmentDocument.sameAsLatest(all, type, sha256, today());
+                            if (same.isPresent()) return Mono.just(same.get());
+                            int version = EnrollmentDocument.latest(all, type)
+                                    .map(EnrollmentDocument::versionNumber).orElse(0) + 1;
                             return documents.insert(new EnrollmentDocument(UUID.randomUUID(), e.organizationId(),
                                             e.siteId(), e.id(), e.student().id(), type, version, fileId, file.name(),
-                                            Status.PENDING, null, null, clock.instant()))
+                                            sha256, Status.PENDING, null, null, clock.instant()))
                                     // Une nouvelle pièce doit être examinée, même si le dossier était complet.
                                     .flatMap(d -> enrollments.update(e.withFile(FileStatus.UNDER_REVIEW, null))
-                                            .thenReturn(d));
-                        }))
-                        .flatMap(d -> audited(user, "ELEVE", "DOCUMENT_UPLOADED", null, null, d))));
+                                            .thenReturn(d))
+                                    .flatMap(d -> audited(user, "ELEVE", "DOCUMENT_UPLOADED", null, null, d));
+                        }))));
     }
 
     /** Signature réelle du fichier : l'extension et le type annoncés par le navigateur ne prouvent rien. */
@@ -143,7 +160,14 @@ public class DocumentService implements ReviewDocumentsUseCase {
                             }
                             return documents.update(before.decide(valid, reason, expiresAt))
                                     .flatMap(after -> audited(user, "SECRETAIRE", "DOCUMENT_DECIDED", reason, before,
-                                            after));
+                                            after))
+                                    .flatMap(after -> valid ? Mono.just(after) : events.append(DomainEvent.of(
+                                            DomainEvent.Type.PieceRejetee, after.organizationId(), after.id(), Map.of(
+                                                    "documentId", after.id(), "enrollmentId", e.id(),
+                                                    "studentId", e.student().id(), "documentType",
+                                                    after.documentType().name(), "versionNumber",
+                                                    after.versionNumber(), "reason", reason), clock.instant()))
+                                            .thenReturn(after));
                         })));
     }
 
@@ -162,7 +186,15 @@ public class DocumentService implements ReviewDocumentsUseCase {
                                     : FileStatus.INCOMPLETE, reason));
                         }).flatMap(after -> audit.record(new AuditPort.Entry(user, "SECRETAIRE",
                                 after.organizationId(), "ENROLLMENT_FILE_DECIDED", "ENROLLMENT", enrollmentId, reason,
-                                before, after)).thenReturn(after)))));
+                                before, after)).thenReturn(after))
+                        .flatMap(after -> complete ? fileComplete(after) : Mono.just(after)))));
+    }
+
+    /** Contexte 4 : DossierComplet, toutes les pièces exigées sont validées (§6 de la répartition). */
+    private Mono<Enrollment> fileComplete(Enrollment e) {
+        return events.append(DomainEvent.of(DomainEvent.Type.DossierComplet, e.organizationId(), e.id(), Map.of(
+                "enrollmentId", e.id(), "studentId", e.student().id(), "siteId", e.siteId(), "licenceCategory",
+                e.licenceCategory().name()), clock.instant())).thenReturn(e);
     }
 
     /** Aucune pièce manquante ni expirée, et plus rien en attente d'examen. */

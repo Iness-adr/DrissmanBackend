@@ -127,6 +127,11 @@ public abstract class IntegrationTest {
         return with(sql, values, PreparedStatement::executeUpdate);
     }
 
+    /** Types des événements écrits dans l'outbox pour cet agrégat, dans l'ordre d'émission. */
+    protected static List<Object> events(Object aggregateId) {
+        return query("SELECT event_type FROM outbox_events WHERE aggregate_id = ? ORDER BY seq", aggregateId);
+    }
+
     protected static List<Object> query(String sql, Object... values) {
         return with(sql, values, statement -> {
             List<Object> found = new ArrayList<>();

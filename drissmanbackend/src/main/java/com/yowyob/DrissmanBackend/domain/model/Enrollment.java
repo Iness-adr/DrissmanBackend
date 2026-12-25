@@ -1,6 +1,7 @@
 package com.yowyob.DrissmanBackend.domain.model;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -75,6 +76,22 @@ public record Enrollment(UUID id, UUID organizationId, UUID siteId, UUID offerVe
 
     public void requireOpen() {
         if (status == EnrollmentStatus.TERMINATED) throw invalidTransition();
+    }
+
+    /**
+     * Décision d'équipe (25/12/2026) : le dossier ne se dépose qu'une fois l'inscription terminée (active) et toutes
+     * les tranches payées. EF-ELV-003 ne fixe pas ce moment.
+     */
+    public void requireDocumentsAllowed(List<DueInstallment> installments) {
+        requireOpen();
+        if (status == EnrollmentStatus.DRAFT || status == EnrollmentStatus.SUBMITTED) {
+            throw DomainException.rule("ENROLLMENT_NOT_ACTIVE",
+                    "Le dossier se dépose une fois l'inscription confirmée par le paiement.");
+        }
+        if (installments.stream().anyMatch(i -> i.paidAt() == null)) {
+            throw DomainException.rule("INSTALLMENTS_NOT_PAID",
+                    "Le dossier se dépose une fois toutes les tranches payées.");
+        }
     }
 
     private void require(EnrollmentStatus expected) {

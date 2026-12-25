@@ -318,7 +318,10 @@ paths:
       operationId: searchSites
       summary: Rechercher des sites par position ou par ville
       description: 'Fournir latitude et longitude ensemble, ou une ville. Avec une position : triés par distance,
-        dans un rayon de 10 km par défaut. Sinon : par nom. Les avis ne sont pas encore calculés.'
+        dans un rayon de 10 km par défaut. Sinon : par nom. Avec minPrice ou maxPrice (XAF, prix total) : seuls
+        restent les sites ayant une offre ouverte dans la fourchette, de la catégorie demandée s’il y en a une
+        (DOM-03). sort=PRICE trie par prix « à partir de » (lowestPrice), sites sans offre ouverte en dernier ;
+        sort=DISTANCE sans position revient au tri par nom. Les avis ne sont pas encore calculés.'
       x-phase: MVP
       x-actors:
       - VISITEUR
@@ -362,6 +365,28 @@ paths:
         required: false
         schema:
           $ref: '#/components/schemas/LicenceCode'
+      - name: minPrice
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: maxPrice
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int64
+          minimum: 0
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DISTANCE
+          - PRICE
       - $ref: '#/components/parameters/Page'
       - $ref: '#/components/parameters/Size'
       responses:
@@ -372,7 +397,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PublicSiteSummaryPage'
         '400':
-          description: 'Requête invalide. Codes : `INCOMPLETE_POSITION`.'
+          description: 'Requête invalide. Codes : `INCOMPLETE_POSITION`, `INVALID_PRICE_RANGE`.'
           content:
             application/problem+json:
               schema:
@@ -2213,7 +2238,9 @@ paths:
       operationId: uploadEnrollmentDocument
       summary: Déposer ou remplacer une pièce
       description: 'PDF, JPEG ou PNG, 10 Mo au plus. Pièces destinées à l’examen national : elles ne bloquent pas
-        la formation.'
+        la formation. Idempotent par empreinte SHA-256 (DOM-06) : redéposer le fichier de la dernière version,
+        en attente ou valide, renvoie cette version sans en créer une nouvelle ; redéposer un fichier refusé
+        ou expiré est rejeté (`SAME_FILE_ALREADY_REJECTED`). Le dossier ne se dépose qu’une fois l’inscription active et toutes les tranches payées (décision d’équipe).'
       x-phase: MVP
       x-actors:
       - ELEVE
@@ -2254,7 +2281,7 @@ paths:
         '404':
           $ref: '#/components/responses/E404'
         '409':
-          description: 'Conflit avec l’état actuel. Codes : `INVALID_STATUS_TRANSITION`.'
+          description: 'Conflit avec l’état actuel. Codes : `INVALID_STATUS_TRANSITION`, `SAME_FILE_ALREADY_REJECTED`.'
           content:
             application/problem+json:
               schema:
@@ -2266,7 +2293,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
         '422':
-          description: 'Règle métier non respectée. Codes : `UNSUPPORTED_FILE_TYPE`.'
+          description: 'Règle métier non respectée. Codes : `UNSUPPORTED_FILE_TYPE`, `ENROLLMENT_NOT_ACTIVE`, `INSTALLMENTS_NOT_PAID`.'
           content:
             application/problem+json:
               schema:
@@ -7245,6 +7272,8 @@ components:
             $ref: '#/components/schemas/LicenceCode'
         verified:
           type: boolean
+        lowestPrice:
+          $ref: '#/components/schemas/Money'
         averageRating:
           type: number
           format: double
@@ -7350,6 +7379,8 @@ components:
         minimumAge:
           type: integer
           format: int32
+          description: Âge légal minimum de la catégorie (EF-VIS-004), soit A 16, B 18, C 20 et D 21 ans (valeurs fournies par l’équipe).
+            Absent s’il n’est pas renseigné.
         trainingPrice:
           $ref: '#/components/schemas/Money'
         examFee:
@@ -8182,6 +8213,10 @@ components:
         effectiveFrom:
           type: string
           format: date-time
+        minimumAge:
+          type: integer
+          format: int32
+          description: Âge légal minimum de la catégorie (EF-VIS-004), soit A 16, B 18, C 20 et D 21 ans (valeurs fournies par l’équipe).
     DocumentRequirementInput:
       type: object
       required:

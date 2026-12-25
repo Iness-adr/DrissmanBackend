@@ -7,6 +7,7 @@ import com.yowyob.DrissmanBackend.application.Page;
 import com.yowyob.DrissmanBackend.application.port.in.BrowseCatalogueUseCase;
 import com.yowyob.DrissmanBackend.application.port.out.OfferRepositoryPort.Requirement;
 import com.yowyob.DrissmanBackend.application.port.out.SchoolRepositoryPort.SiteSearch;
+import com.yowyob.DrissmanBackend.application.port.out.SchoolRepositoryPort.SiteSort;
 import com.yowyob.DrissmanBackend.domain.model.DomainException;
 import com.yowyob.DrissmanBackend.domain.model.LicenceCode;
 import jakarta.validation.constraints.Max;
@@ -40,6 +41,9 @@ public class CatalogueController {
             @RequestParam(required = false) @Size(max = 100) String city,
             @RequestParam(required = false) @Size(max = 100) String district,
             @RequestParam(required = false) LicenceCode licenceCategory,
+            @RequestParam(required = false) @Min(0) @Max(1_000_000_000L) Long minPrice,
+            @RequestParam(required = false) @Min(0) @Max(1_000_000_000L) Long maxPrice,
+            @RequestParam(required = false) SiteSort sort,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         if ((latitude == null) != (longitude == null)) {
@@ -47,7 +51,7 @@ public class CatalogueController {
                     "Fournissez latitude et longitude ensemble."));
         }
         return catalogue.sites(new SiteSearch(null, null, latitude, longitude, radiusMeters, blankToNull(city),
-                blankToNull(district), licenceCategory), page, size)
+                blankToNull(district), licenceCategory, minPrice, maxPrice, sort), page, size)
                 .map(found -> found.map(PublicSiteSummaryView::of));
     }
 
@@ -59,7 +63,7 @@ public class CatalogueController {
     public Mono<Page<PublicSiteSummaryView>> bySchool(@PathVariable UUID organizationId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return catalogue.sites(new SiteSearch(null, organizationId, null, null, null, null, null, null), page, size)
+        return catalogue.sites(SiteSearch.organization(organizationId), page, size)
                 .map(found -> found.map(PublicSiteSummaryView::of));
     }
 

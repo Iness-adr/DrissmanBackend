@@ -27,12 +27,13 @@ public class EnrollmentDocumentRepositoryAdapter implements EnrollmentDocumentRe
     public Mono<EnrollmentDocument> insert(EnrollmentDocument d) {
         return db.sql("""
                 INSERT INTO enrollment_documents (id, organization_id, site_id, enrollment_id, student_id,
-                    document_type, version_number, file_id, file_name, status, uploaded_at)
-                VALUES (:id, :org, :site, :enrollment, :student, :type, :number, :file, :name, :status, :at)""")
+                    document_type, version_number, file_id, file_name, sha256, status, uploaded_at)
+                VALUES (:id, :org, :site, :enrollment, :student, :type, :number, :file, :name, :sha256, :status, :at)""")
                 .bind("id", d.id()).bind("org", d.organizationId()).bind("site", d.siteId())
                 .bind("enrollment", d.enrollmentId()).bind("student", d.studentId())
                 .bind("type", d.documentType().name()).bind("number", d.versionNumber()).bind("file", d.fileId())
-                .bind("name", d.fileName()).bind("status", d.status().name()).bind("at", d.uploadedAt())
+                .bind("name", d.fileName()).bind("sha256", d.sha256()).bind("status", d.status().name())
+                .bind("at", d.uploadedAt())
                 .fetch().rowsUpdated().thenReturn(d);
     }
 
@@ -62,7 +63,7 @@ public class EnrollmentDocumentRepositoryAdapter implements EnrollmentDocumentRe
                 row.get("site_id", UUID.class), row.get("enrollment_id", UUID.class),
                 row.get("student_id", UUID.class), DocumentType.valueOf(row.get("document_type", String.class)),
                 row.get("version_number", Integer.class), row.get("file_id", UUID.class),
-                row.get("file_name", String.class),
+                row.get("file_name", String.class), row.get("sha256", String.class),
                 EnrollmentDocument.Status.valueOf(row.get("status", String.class)),
                 row.get("rejection_reason", String.class), row.get("expires_at", LocalDate.class),
                 row.get("uploaded_at", Instant.class));
