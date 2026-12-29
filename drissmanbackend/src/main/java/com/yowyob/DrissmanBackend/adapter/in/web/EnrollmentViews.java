@@ -17,6 +17,7 @@ import com.yowyob.DrissmanBackend.domain.model.LicenceCode;
 import com.yowyob.DrissmanBackend.domain.model.OfferTerms;
 import com.yowyob.DrissmanBackend.domain.model.Payment;
 import com.yowyob.DrissmanBackend.domain.model.PersonRef;
+import com.yowyob.DrissmanBackend.domain.model.Settlement;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -73,12 +74,13 @@ final class EnrollmentViews {
     }
 
     record AccountView(UUID enrollmentId, Money netDue, Money paid, Money adjustments, Money balance,
-            List<DueView> installments, List<Object> charges) {
+            Settlement.Status settlementStatus, List<DueView> installments, List<Object> charges) {
         static AccountView of(Account a) {
-            return new AccountView(a.enrollmentId(), Money.of(a.netDue()), Money.of(a.paid()), Money.of(0),
-                    Money.of(a.netDue() - a.paid()), a.installments().stream().map(i -> new DueView(i.id(), i.rank(),
-                            Money.of(i.amount()), i.dueDate(), i.statusOn(a.today()), i.paidAt())).toList(),
-                    List.of());
+            Settlement s = a.settlement();
+            return new AccountView(a.enrollmentId(), Money.of(s.netDue()), Money.of(s.paid()), Money.of(0),
+                    Money.of(s.balance()), s.status().orElse(null), a.installments().stream()
+                            .map(i -> new DueView(i.id(), i.rank(), Money.of(i.amount()), i.dueDate(),
+                                    i.statusOn(a.today()), i.paidAt())).toList(), List.of());
         }
     }
 

@@ -40,9 +40,12 @@ class EnrollmentJourneyApiTest extends Journey {
         assertThat(quote.body().at("/total/amount").asLong()).isEqualTo(120_000);
         UUID enrollment = post("/enrollments", student, Map.of("quoteId", quote.id()), key()).id();
         assertThat(get("/me/enrollments", student).text("/items/0/status")).isEqualTo("DRAFT");
+        // Brouillon : pas encore d'échéance, donc pas d'état de règlement.
+        assertThat(get("/enrollments/" + enrollment + "/account", student).body().has("settlementStatus")).isFalse();
         assertThat(submit(student, enrollment).text("/status")).isEqualTo("SUBMITTED");
         Reply account = get("/enrollments/" + enrollment + "/account", student);
         assertThat(account.body().at("/balance/amount").asLong()).isEqualTo(120_000);
+        assertThat(account.text("/settlementStatus")).isEqualTo("INITIATED");
         assertThat(account.text("/installments/0/status")).isEqualTo("DUE");
 
         // Le paiement est en cours : rien n'est encore ouvert.
@@ -61,8 +64,10 @@ class EnrollmentJourneyApiTest extends Journey {
         Reply quotas = get("/enrollments/" + enrollment + "/quotas", student);
         assertThat(quotas.body().at("/practice/remainingMinutes").asInt()).isEqualTo(1200);
         assertThat(quotas.body().at("/theory/remainingMinutes").asInt()).isEqualTo(600);
-        assertThat(get("/enrollments/" + enrollment + "/account", student).body().at("/paid/amount").asLong())
-                .isEqualTo(70_000);
+        Reply partial = get("/enrollments/" + enrollment + "/account", student);
+        assertThat(partial.body().at("/paid/amount").asLong()).isEqualTo(70_000);
+        assertThat(partial.body().at("/balance/amount").asLong()).isEqualTo(50_000);
+        assertThat(partial.text("/settlementStatus")).isEqualTo("PARTIALLY_SETTLED");
         assertThat(query("SELECT count(*) FROM lessons WHERE enrollment_id = ?", enrollment)).containsExactly(0L);
 
         // Le propriétaire gère lui-même : moniteur, véhicule, séance.
@@ -91,8 +96,9 @@ class EnrollmentJourneyApiTest extends Journey {
 
         // Deuxième tranche : soldé, sans second crédit de minutes.
         operator(pay(student, enrollment, 2).id(), "SUCCEEDED");
-        assertThat(get("/enrollments/" + enrollment + "/account", student).body().at("/balance/amount").asLong())
-                .isZero();
+        Reply settled = get("/enrollments/" + enrollment + "/account", student);
+        assertThat(settled.body().at("/balance/amount").asLong()).isZero();
+        assertThat(settled.text("/settlementStatus")).isEqualTo("SETTLED");
         assertThat(query("SELECT count(*) FROM quota_movements WHERE enrollment_id = ?", enrollment))
                 .containsExactly(2L);
     }

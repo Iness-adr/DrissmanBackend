@@ -8,6 +8,7 @@ import com.yowyob.DrissmanBackend.domain.model.EnrollmentStatus;
 import com.yowyob.DrissmanBackend.domain.model.FileStatus;
 import com.yowyob.DrissmanBackend.domain.model.Offer;
 import com.yowyob.DrissmanBackend.domain.model.Quote;
+import com.yowyob.DrissmanBackend.domain.model.Settlement;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -46,12 +47,8 @@ public interface EnrollUseCase {
     }
 
     record Account(UUID enrollmentId, List<DueInstallment> installments, LocalDate today) {
-        public long netDue() {
-            return installments.stream().mapToLong(DueInstallment::amount).sum();
-        }
-
-        public long paid() {
-            return installments.stream().filter(i -> i.paidAt() != null).mapToLong(DueInstallment::amount).sum();
+        public Settlement settlement() {
+            return Settlement.of(installments);
         }
     }
 }

@@ -8968,6 +8968,8 @@ components:
           $ref: '#/components/schemas/Money'
         balance:
           $ref: '#/components/schemas/Money'
+        settlementStatus:
+          $ref: '#/components/schemas/SettlementStatus'
         installments:
           type: array
           items:
@@ -8976,7 +8978,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Charge'
-      description: 'Égalité garantie : netDue = paid + balance − adjustments.'
+      description: 'Égalité garantie : netDue = paid + balance − adjustments. settlementStatus est absent tant que
+        l’inscription n’a pas d’échéance (brouillon).'
+    SettlementStatus:
+      type: string
+      enum:
+      - INITIATED
+      - PARTIALLY_SETTLED
+      - SETTLED
+      description: 'État global du règlement (EF-ELV-007), calculé à partir des échéances payées. Libellés : INITIATED
+        Initié, PARTIALLY_SETTLED Partiellement soldé, SETTLED Soldé. Le retard reste indiqué par le statut OVERDUE
+        de chaque échéance.'
     PaymentCreate:
       type: object
       required:
