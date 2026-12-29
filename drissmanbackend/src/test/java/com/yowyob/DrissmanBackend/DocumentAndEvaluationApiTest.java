@@ -161,9 +161,9 @@ class DocumentAndEvaluationApiTest extends Journey {
         assertThat(upload(enrollment, student, "PHOTO", "%PDF photo").body().at("/versionNumber").asInt())
                 .isEqualTo(1);
 
-        // Événements des contextes 3 et 4, écrits dans l'outbox avec la donnée qu'ils décrivent.
+        // Événements des contextes 3, 4 et 5, écrits dans l'outbox avec la donnée qu'ils décrivent.
         assertThat(events(offer)).containsExactly("OffrePubliee");
-        assertThat(events(enrollment)).containsExactly("ContratSigne", "InscriptionValidee");
+        assertThat(events(enrollment)).containsExactly("ContratSigne", "InscriptionValidee", "CreanceSoldee");
         assertThat(query("SELECT payload->>'termsVersion' FROM outbox_events WHERE aggregate_id = ?"
                 + " AND event_type = 'ContratSigne'", enrollment)).containsExactly("2026-01");
     }

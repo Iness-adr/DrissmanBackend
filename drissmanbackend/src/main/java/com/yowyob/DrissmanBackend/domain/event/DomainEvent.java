@@ -51,7 +51,10 @@ public record DomainEvent(UUID eventId, Type type, UUID organizationId, UUID agg
         ContratSigne(Context.INSCRIPTION, "ENROLLMENT"),
         PieceRejetee(Context.INSCRIPTION, "ENROLLMENT_DOCUMENT"),
         DossierComplet(Context.INSCRIPTION, "ENROLLMENT"),
-        InscriptionValidee(Context.INSCRIPTION, "ENROLLMENT");
+        InscriptionValidee(Context.INSCRIPTION, "ENROLLMENT"),
+        // Contexte 5, Facturation et Paiements (Personne 3)
+        PaiementConfirme(Context.FACTURATION, "PAYMENT"),
+        CreanceSoldee(Context.FACTURATION, "ENROLLMENT");
 
         private final Context context;
         private final String aggregateType;
@@ -71,5 +74,5 @@ public record DomainEvent(UUID eventId, Type type, UUID organizationId, UUID agg
     }
 
     /** Contextes bornés du glossaire. */
-    public enum Context { CATALOGUE, INSCRIPTION }
+    public enum Context { CATALOGUE, INSCRIPTION, FACTURATION }
 }

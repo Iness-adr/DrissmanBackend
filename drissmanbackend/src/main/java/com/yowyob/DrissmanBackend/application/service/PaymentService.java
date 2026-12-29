@@ -25,6 +25,7 @@ import com.yowyob.DrissmanBackend.domain.model.Offer;
 import com.yowyob.DrissmanBackend.domain.model.Payment;
 import com.yowyob.DrissmanBackend.domain.model.QuotaMovement;
 import com.yowyob.DrissmanBackend.domain.model.QuotaMovement.Training;
+import com.yowyob.DrissmanBackend.domain.model.Settlement;
 import com.yowyob.DrissmanBackend.domain.model.SlotFinder;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -273,8 +274,25 @@ public class PaymentService implements PayUseCase {
                 .flatMap(all -> e.status() == EnrollmentStatus.SUBMITTED ? holdSeat(e) : Mono.<Void>empty())
                 .then(Mono.defer(() -> payments.update(p.settle(Payment.Status.SUCCEEDED, null, now))))
                 .flatMap(done -> audited(system, "SYSTEME", "PAYMENT_SUCCEEDED", p, done))
+                .flatMap(done -> confirmed(done, now).then(Mono.defer(() -> settled(e, now))).thenReturn(done))
                 .flatMap(done -> (e.status() == EnrollmentStatus.SUBMITTED ? activate(system, e, now)
                         : Mono.<Void>empty()).thenReturn(done));
+    }
+
+    /** Contexte 5 : PaiementConfirmé, l'argent est encaissé et affecté à son échéance. */
+    private Mono<Void> confirmed(Payment p, Instant now) {
+        return events.append(DomainEvent.of(DomainEvent.Type.PaiementConfirme, p.organizationId(), p.id(),
+                java.util.Map.of("paymentId", p.id(), "enrollmentId", p.enrollmentId(), "installmentId",
+                        p.installmentId(), "studentId", p.studentId(), "siteId", p.siteId(), "amount", p.amount(),
+                        "currency", "XAF"), now));
+    }
+
+    /** Contexte 5 : CréanceSoldée. Les échéances sont relues, car le paiement vient de solder l'une d'elles. */
+    private Mono<Void> settled(Enrollment e, Instant now) {
+        return enrollments.installments(e.id()).map(Settlement::of).filter(Settlement::isSettled)
+                .flatMap(s -> events.append(DomainEvent.of(DomainEvent.Type.CreanceSoldee, e.organizationId(), e.id(),
+                        java.util.Map.of("enrollmentId", e.id(), "studentId", e.student().id(), "siteId", e.siteId(),
+                                "amount", s.paid(), "currency", "XAF"), now)));
     }
 
     private Mono<Payment> unallocated(AuthenticatedUser system, Payment p, String reason) {

@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -118,7 +119,61 @@ class EnrollmentJourneyApiTest extends Journey {
         assertThat(status(student, enrollment)).isEqualTo("ACTIVE");
         assertThat(query("SELECT count(*) FROM quota_movements WHERE enrollment_id = ?", enrollment))
                 .containsExactly(2L);
+        assertThat(events(payment)).containsExactly("PaiementConfirme");
         refused(pay(student, enrollment, 1), 409, "INSTALLMENT_ALREADY_PAID");
+    }
+
+    /** Contexte 5 : chaque encaissement est annoncé une fois, la créance soldée seulement après la dernière tranche. */
+    @Test
+    void les_evenements_de_paiement_suivent_l_echeancier() {
+        OwnedSchool school = new OwnedSchool();
+        UUID studentId = UUID.randomUUID();
+        String student = KERNEL.token(studentId, null, null, List.of());
+        UUID enrollment = submitted(student, school.publish(5));
+        String installment = installment(student, enrollment, 1);
+        UUID first = pay(student, enrollment, 1).id();
+        assertThat(events(first)).isEmpty();
+        operator(first, "SUCCEEDED");
+        assertThat(events(first)).containsExactly("PaiementConfirme");
+        assertThat(events(enrollment)).containsExactly("ContratSigne", "InscriptionValidee");
+        assertThat(payload(first, "PaiementConfirme")).isEqualTo(Map.of("paymentId", first.toString(), "enrollmentId",
+                enrollment.toString(), "installmentId", installment, "studentId", studentId.toString(), "siteId",
+                school.site.toString(), "amount", "70000", "currency", "XAF"));
+        assertThat(query("SELECT context || '/' || aggregate_type || '/' || organization_id FROM outbox_events"
+                + " WHERE aggregate_id = ?", first)).containsExactly("FACTURATION/PAYMENT/" + school.org);
+
+        UUID second = pay(student, enrollment, 2).id();
+        operator(second, "SUCCEEDED");
+        operator(second, "SUCCEEDED");
+        assertThat(events(second)).containsExactly("PaiementConfirme");
+        assertThat(events(enrollment)).containsExactly("ContratSigne", "InscriptionValidee", "CreanceSoldee");
+        assertThat(payload(enrollment, "CreanceSoldee")).isEqualTo(Map.of("enrollmentId", enrollment.toString(),
+                "studentId", studentId.toString(), "siteId", school.site.toString(), "amount", "120000", "currency",
+                "XAF"));
+    }
+
+    @Test
+    void un_paiement_en_une_fois_solde_la_creance_et_active_l_inscription() {
+        Map<String, Object> body = offerBody(5);
+        body.put("installments", List.of(Map.of("rank", 1, "amount", money(120_000), "dueDaysAfterSubmission", 0)));
+        String student = person();
+        UUID enrollment = submitted(student, new OwnedSchool().publish(body));
+        UUID payment = pay(student, enrollment, 1).id();
+        operator(payment, "SUCCEEDED");
+        assertThat(status(student, enrollment)).isEqualTo("ACTIVE");
+        assertThat(events(payment)).containsExactly("PaiementConfirme");
+        assertThat(events(enrollment)).containsExactly("ContratSigne", "CreanceSoldee", "InscriptionValidee");
+    }
+
+    /** Données d'un événement, lues comme du texte. */
+    private static Map<String, Object> payload(UUID aggregate, String type) {
+        Map<String, Object> data = new HashMap<>();
+        for (Object key : query("SELECT jsonb_object_keys(payload) FROM outbox_events WHERE aggregate_id = ?"
+                + " AND event_type = ?", aggregate, type)) {
+            data.put(key.toString(), query("SELECT payload->>? FROM outbox_events WHERE aggregate_id = ?"
+                    + " AND event_type = ?", key, aggregate, type).get(0));
+        }
+        return data;
     }
 
     @Test
@@ -143,6 +198,7 @@ class EnrollmentJourneyApiTest extends Journey {
         operator(payment, "SUCCEEDED");
         assertThat(status(student, enrollment)).isEqualTo("SUBMITTED");
         assertThat(get("/payments/" + payment, student).text("/status")).isEqualTo("PENDING");
+        assertThat(events(payment)).isEmpty();
     }
 
     @Test
@@ -252,6 +308,8 @@ class EnrollmentJourneyApiTest extends Journey {
         assertThat(status(student, enrollment)).isEqualTo("ACTIVE");
         operator(second, "SUCCEEDED");
         assertThat(get("/payments/" + second, student).text("/status")).isEqualTo("UNALLOCATED");
+        assertThat(events(first)).containsExactly("PaiementConfirme");
+        assertThat(events(second)).isEmpty();
         assertThat(get("/enrollments/" + enrollment + "/account", student).body().at("/paid/amount").asLong())
                 .isEqualTo(70_000);
         assertThat(query("SELECT count(*) FROM quota_movements WHERE enrollment_id = ?", enrollment))
@@ -264,6 +322,8 @@ class EnrollmentJourneyApiTest extends Journey {
         operator(late, "SUCCEEDED");
         assertThat(get("/payments/" + late, other).text("/status")).isEqualTo("UNALLOCATED");
         assertThat(status(other, here)).isEqualTo("SUBMITTED");
+        // L'activation refusée annule aussi l'événement déjà écrit dans la transaction.
+        assertThat(events(late)).isEmpty();
 
         String leaver = person();
         UUID left = submitted(leaver, school.publish(5));
@@ -283,6 +343,7 @@ class EnrollmentJourneyApiTest extends Journey {
         refused(pay(student, enrollment, 2), 409, "PREVIOUS_INSTALLMENT_DUE");
         operator(first, "FAILED");
         assertThat(get("/payments/" + first, student).text("/failureReason")).isNotBlank();
+        assertThat(events(first)).isEmpty();
         assertThat(status(student, enrollment)).isEqualTo("SUBMITTED");
         operator(pay(student, enrollment, 1).id(), "SUCCESS");
         assertThat(status(student, enrollment)).isEqualTo("ACTIVE");

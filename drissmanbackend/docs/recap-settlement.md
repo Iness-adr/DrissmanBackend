@@ -2,7 +2,7 @@
 
 **Date :** 29 décembre 2026
 **Branche :** `feature/payment-domain` (à partir du commit `5054646`)
-**État :** terminé en local, sans commit ni push
+**État :** terminé, commit local `8e97646`, sans push
 
 ## Demande
 
